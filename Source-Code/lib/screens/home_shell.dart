@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/office_visit.dart';
 import '../state/tripfee_controller.dart';
+import 'calculator_screen.dart';
+import 'overview_screen.dart';
 import 'visit_form_screen.dart';
 import 'visits_screen.dart';
 
@@ -23,6 +25,10 @@ class _HomeShellState extends State<HomeShell> {
     'Calculator',
     'Settings',
   ];
+
+  void _selectTab(int index) {
+    setState(() => _selectedIndex = index);
+  }
 
   Future<void> _openCreateVisit() async {
     final created = await Navigator.of(context).push<OfficeVisit>(
@@ -49,14 +55,22 @@ class _HomeShellState extends State<HomeShell> {
           body = const Center(child: CircularProgressIndicator());
         } else {
           switch (_selectedIndex) {
+            case 0:
+              body = OverviewScreen(
+                controller: widget.controller,
+                onCreateVisit: _openCreateVisit,
+                onOpenVisitsTab: () => _selectTab(1),
+                onOpenCalculatorTab: () => _selectTab(2),
+              );
             case 1:
               body = VisitsScreen(controller: widget.controller);
-            case 0:
             case 2:
+              body = CalculatorScreen(
+                controller: widget.controller,
+                onVisitSaved: () => _selectTab(1),
+              );
             case 3:
             default:
-              final isOverview = _selectedIndex == 0;
-              final isCalculator = _selectedIndex == 2;
               body = Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
@@ -73,29 +87,21 @@ class _HomeShellState extends State<HomeShell> {
                             radius: 28,
                             backgroundColor: theme.colorScheme.primaryContainer,
                             child: Icon(
-                              isOverview
-                                  ? Icons.dashboard_outlined
-                                  : isCalculator
-                                  ? Icons.calculate_outlined
-                                  : Icons.settings_outlined,
+                              Icons.settings_outlined,
                               size: 28,
                               color: theme.colorScheme.onPrimaryContainer,
                             ),
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            _titles[_selectedIndex],
+                            'Settings',
                             style: theme.textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            isOverview
-                                ? 'Dashboard summary arrives in Phase 3.'
-                                : isCalculator
-                                ? 'Quick trip cost estimator arrives in Phase 3.'
-                                : 'Settings and export arrive in Phase 4.',
+                            'Currency, defaults, theme, and export arrive in Phase 4.',
                             textAlign: TextAlign.center,
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
@@ -122,9 +128,7 @@ class _HomeShellState extends State<HomeShell> {
               : null,
           bottomNavigationBar: NavigationBar(
             selectedIndex: _selectedIndex,
-            onDestinationSelected: (index) {
-              setState(() => _selectedIndex = index);
-            },
+            onDestinationSelected: _selectTab,
             destinations: const [
               NavigationDestination(
                 icon: Icon(Icons.dashboard_outlined),

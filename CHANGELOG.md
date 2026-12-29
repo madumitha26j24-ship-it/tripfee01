@@ -4,6 +4,25 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [Phase 3] - 2026-12-29
+
+- **Phase**: Phase 3 — Cost Calculator & Dashboard Overview
+- **Commit Message**: `feat(phase-3): add trip cost calculator and overview dashboard`
+- **Repository**: `https://github.com/madumitha26j24-ship-it/tripfee01.git`
+
+### Summary
+- Added `CostEstimator` and `TripCostEstimate` (`lib/core/cost_estimator.dart`) calculating round-trip distance, travel, meal, lodging, parking/tolls, misc buffer, total cost, and cost per day.
+- Built `CalculatorScreen` (`lib/screens/calculator_screen.dart`) with live itemized breakdown, Settings default rate loading, reset action, and `_SaveEstimateDialog` to save estimates directly as planned office visits (fixed controller disposal lifecycle bug caught by widget testing).
+- Built `OverviewScreen` (`lib/screens/overview_screen.dart`) with total spend vs budget banner, visit count metrics, quick actions, proportional spending-by-category bars, and recent office visits list.
+- Wired `OverviewScreen` and `CalculatorScreen` into `HomeShell`.
+- Added unit and widget tests (`test/calculator_test.dart`).
+
+### Verification
+- `flutter analyze`: No issues found!
+- `flutter test`: All 9 tests passed.
+
+---
+
 ## [Phase 2] - 2026-12-29
 
 - **Phase**: Phase 2 — Office Visit CRUD & Expense Tracking
