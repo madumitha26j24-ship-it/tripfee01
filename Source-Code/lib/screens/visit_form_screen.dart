@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/formatters.dart';
+import '../models/office_location.dart';
 import '../models/office_visit.dart';
 import '../state/tripfee_controller.dart';
 
@@ -9,10 +10,12 @@ class VisitFormScreen extends StatefulWidget {
     super.key,
     required this.controller,
     this.existingVisit,
+    this.initialOffice,
   });
 
   final TripfeeController controller;
   final OfficeVisit? existingVisit;
+  final OfficeLocation? initialOffice;
 
   bool get isEditing => existingVisit != null;
 
@@ -39,20 +42,29 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
   void initState() {
     super.initState();
     final visit = widget.existingVisit;
-    _officeController = TextEditingController(text: visit?.officeName ?? '');
-    _cityController = TextEditingController(text: visit?.city ?? '');
+    final office = widget.initialOffice;
+    _officeController = TextEditingController(
+      text: visit?.officeName ?? office?.name ?? '',
+    );
+    _cityController = TextEditingController(
+      text: visit?.city ?? office?.city ?? '',
+    );
     _purposeController = TextEditingController(text: visit?.purpose ?? '');
     _budgetController = TextEditingController(
       text: visit != null ? visit.estimatedBudget.toStringAsFixed(0) : '',
     );
+    final initialDistance = visit?.distanceKm ?? office?.defaultDistanceKm ?? 0;
     _distanceController = TextEditingController(
-      text: visit != null && visit.distanceKm > 0
-          ? visit.distanceKm.toStringAsFixed(0)
-          : '',
+      text: initialDistance > 0 ? initialDistance.toStringAsFixed(0) : '',
     );
-    _notesController = TextEditingController(text: visit?.notes ?? '');
+    _notesController = TextEditingController(
+      text: visit?.notes ?? office?.notes ?? '',
+    );
     _visitDate = visit?.visitDate ?? DateTime.now();
-    _transportMode = visit?.transportMode ?? TransportMode.car;
+    _transportMode =
+        visit?.transportMode ??
+        office?.defaultTransportMode ??
+        TransportMode.car;
     _status = visit?.status ?? VisitStatus.planned;
   }
 

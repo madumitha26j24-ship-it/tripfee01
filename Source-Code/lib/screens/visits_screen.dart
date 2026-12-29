@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/formatters.dart';
 import '../models/office_visit.dart';
 import '../state/tripfee_controller.dart';
+import 'offices_screen.dart';
 import 'visit_detail_screen.dart';
 import 'visit_form_screen.dart';
 
@@ -72,23 +73,42 @@ class _VisitsScreenState extends State<VisitsScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: TextField(
-            controller: _searchController,
-            onChanged: (value) => setState(() => _query = value.trim()),
-            decoration: InputDecoration(
-              hintText: 'Search office, city, or purpose',
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: _query.isNotEmpty
-                  ? IconButton(
-                      tooltip: 'Clear search',
-                      icon: const Icon(Icons.close),
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() => _query = '');
-                      },
-                    )
-                  : null,
-            ),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (value) => setState(() => _query = value.trim()),
+                  decoration: InputDecoration(
+                    hintText: 'Search office, city, or purpose',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _query.isNotEmpty
+                        ? IconButton(
+                            tooltip: 'Clear search',
+                            icon: const Icon(Icons.close),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _query = '');
+                            },
+                          )
+                        : null,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton.filledTonal(
+                tooltip: 'Saved Offices',
+                icon: const Icon(Icons.location_city_outlined),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          OfficesScreen(controller: widget.controller),
+                    ),
+                  );
+                },
+              ),
+            ],
           ),
         ),
         SingleChildScrollView(
