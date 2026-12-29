@@ -4,6 +4,22 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [187fa20] - 2026-12-29 14:21:00 IST
+
+- **Prompt**: Phase 1 · Prompt 3/20 — Saved Offices & Locations Directory Model
+- **Progression**: `47093fe` --> `0ccf57b` --> `187fa20`
+- **Old Commit Hash**: `47093fe` (changelog commit: `0ccf57b`)
+- **New Commit Hash**: `187fa20`
+- **Commit Message**: `feat(offices): add saved office directory model, storage, and CRUD`
+
+### Progression Summary
+- Created `OfficeLocation` model (`lib/models/office_location.dart`) with address, default distance, transport mode, contact person, notes, and favorite flag.
+- Extended `VisitStorage` (`SharedPreferencesVisitStorage` and `InMemoryVisitStorage`) to persist and clear saved offices.
+- Added office CRUD, favorite sorting/toggling, and lookup helpers to `TripfeeController`.
+- Added unit tests in `test/office_location_test.dart`.
+
+---
+
 ## [47093fe] - 2026-12-29 14:18:00 IST
 
 - **Prompt**: Phase 1 · Prompt 2/20 — Visit Trip Duration, Status Lifecycle & Return Date
