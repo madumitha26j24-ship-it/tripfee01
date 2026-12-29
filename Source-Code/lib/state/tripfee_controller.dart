@@ -22,8 +22,38 @@ class TripfeeController extends ChangeNotifier {
   int get plannedCount =>
       _visits.where((v) => v.status == VisitStatus.planned).length;
 
+  int get inProgressCount =>
+      _visits.where((v) => v.status == VisitStatus.inProgress).length;
+
   int get completedCount =>
       _visits.where((v) => v.status == VisitStatus.completed).length;
+
+  int get cancelledCount =>
+      _visits.where((v) => v.status == VisitStatus.cancelled).length;
+
+  List<OfficeVisit> get upcomingVisits {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final upcoming = _visits.where((v) {
+      final visitDay = DateTime(
+        v.visitDate.year,
+        v.visitDate.month,
+        v.visitDate.day,
+      );
+      return v.status.isActive && !visitDay.isBefore(today);
+    }).toList();
+    upcoming.sort((a, b) => a.visitDate.compareTo(b.visitDate));
+    return upcoming;
+  }
+
+  List<String> get allTags {
+    final set = <String>{};
+    for (final visit in _visits) {
+      set.addAll(visit.tags);
+    }
+    final list = set.toList()..sort();
+    return list;
+  }
 
   double get totalEstimatedBudget =>
       _visits.fold<double>(0.0, (sum, v) => sum + v.estimatedBudget);
@@ -98,10 +128,39 @@ class TripfeeController extends ChangeNotifier {
   Future<void> toggleVisitStatus(String visitId) async {
     final visit = visitById(visitId);
     if (visit == null) return;
-    final nextStatus = visit.status == VisitStatus.planned
-        ? VisitStatus.completed
-        : VisitStatus.planned;
+    final nextStatus = visit.status == VisitStatus.completed
+        ? VisitStatus.planned
+        : VisitStatus.completed;
     await updateVisit(visit.copyWith(status: nextStatus));
+  }
+
+  Future<void> setVisitStatus(String visitId, VisitStatus status) async {
+    final visit = visitById(visitId);
+    if (visit == null || visit.status == status) return;
+    await updateVisit(visit.copyWith(status: status));
+  }
+
+  Future<OfficeVisit?> duplicateVisit(String visitId) async {
+    final source = visitById(visitId);
+    if (source == null) return null;
+    final duplicated = OfficeVisit(
+      id: '',
+      officeName: source.officeName,
+      city: source.city,
+      visitDate: DateTime.now(),
+      endDate: source.isMultiDay
+          ? DateTime.now().add(Duration(days: source.durationDays - 1))
+          : null,
+      purpose: source.purpose,
+      estimatedBudget: source.estimatedBudget,
+      distanceKm: source.distanceKm,
+      transportMode: source.transportMode,
+      status: VisitStatus.planned,
+      notes: source.notes,
+      tags: List<String>.from(source.tags),
+      expenses: const [],
+    );
+    return addVisit(duplicated);
   }
 
   Future<void> addExpense(String visitId, VisitExpense expense) async {
