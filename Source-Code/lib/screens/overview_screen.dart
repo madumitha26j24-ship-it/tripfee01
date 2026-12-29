@@ -3,6 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../core/formatters.dart';
 import '../models/expense.dart';
 import '../state/tripfee_controller.dart';
+import '../widgets/tripfee_widgets.dart';
+import 'analytics_screen.dart';
+import 'claims_screen.dart';
+import 'offices_screen.dart';
 import 'visit_detail_screen.dart';
 
 class OverviewScreen extends StatelessWidget {
@@ -35,6 +39,10 @@ class OverviewScreen extends StatelessWidget {
     final categoryEntries = controller.categoryTotals.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     final recentVisits = controller.visits.take(4).toList();
+    final upcomingVisits = controller.upcomingVisits.take(2).toList();
+    final monthlyLimit = controller.settings.monthlyBudgetLimit;
+    final thisMonthSpend = controller.monthlySpendFor(DateTime.now());
+    final isMonthlyOver = monthlyLimit > 0 && thisMonthSpend > monthlyLimit;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
@@ -147,6 +155,132 @@ class OverviewScreen extends StatelessWidget {
             ),
           ],
         ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: ActionChip(
+                avatar: const Icon(Icons.bar_chart_outlined, size: 16),
+                label: const Text('Analytics'),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => AnalyticsScreen(controller: controller),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: ActionChip(
+                avatar: const Icon(Icons.receipt_long_outlined, size: 16),
+                label: const Text('Claims'),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ClaimsScreen(controller: controller),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: ActionChip(
+                avatar: const Icon(Icons.location_city_outlined, size: 16),
+                label: const Text('Offices'),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => OfficesScreen(controller: controller),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+        if (monthlyLimit > 0) ...[
+          const SizedBox(height: 14),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Monthly Budget Cap',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        '${Formatters.currency(thisMonthSpend, currency)} / ${Formatters.currency(monthlyLimit, currency)}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: isMonthlyOver ? scheme.error : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  BudgetProgressBar(
+                    ratio: thisMonthSpend / monthlyLimit,
+                    isOverBudget: isMonthlyOver,
+                    minHeight: 7,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+        if (upcomingVisits.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          Text(
+            'Upcoming Visits',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ...upcomingVisits.map(
+            (visit) => Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Card(
+                child: ListTile(
+                  leading: Icon(Icons.event_available_outlined, color: scheme.primary),
+                  title: Text(
+                    visit.officeName,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    '${visit.city} · ${Formatters.compactDateRange(visit.visitDate, visit.endDate)}',
+                  ),
+                  trailing: Text(
+                    Formatters.currency(visit.estimatedBudget, currency),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => VisitDetailScreen(
+                          controller: controller,
+                          visitId: visit.id,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 20),
         Text(
           'Spending by Category',
