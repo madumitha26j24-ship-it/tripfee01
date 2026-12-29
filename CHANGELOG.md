@@ -4,6 +4,22 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [e61bb1a] - 2026-12-29 15:05:00 IST
+
+- **Prompt**: Phase 4 · Prompt 18/20 — Sample Data Loader & AppBar Tools Menu
+- **Progression**: `fe6b0cb` --> `3dff47f` --> `e61bb1a`
+- **Old Commit Hash**: `fe6b0cb` (changelog commit: `3dff47f`)
+- **New Commit Hash**: `e61bb1a`
+- **Commit Message**: `feat(shell): add sample demo data loader and app bar tools menu`
+
+### Progression Summary
+- Created `SampleData` (`lib/data/sample_data.dart`) providing realistic offices, multi-day visits, and itemized expenses with reimbursement states.
+- Added idempotent `loadSampleData()` to `TripfeeController`.
+- Added an AppBar tools menu on `HomeShell` linking directly to `Cost Analytics`, `Reimbursement Claims`, `Saved Offices`, and `Load Sample Data`.
+- Updated `test/settings_test.dart` scrolling assertions for the expanded settings form.
+
+---
+
 ## [fe6b0cb] - 2026-12-29 15:02:00 IST
 
 - **Prompt**: Phase 4 · Prompt 17/20 — Enhanced Settings Screen (Units, Profile & Backup)
