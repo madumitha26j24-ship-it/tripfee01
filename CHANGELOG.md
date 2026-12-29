@@ -4,6 +4,22 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [d2eeb77] - 2026-12-29 14:15:00 IST
+
+- **Prompt**: Phase 1 · Prompt 1/20 — Reimbursement Status & Metadata on Expenses
+- **Progression**: `077ad39` --> `d2eeb77`
+- **Old Commit Hash**: `077ad39`
+- **New Commit Hash**: `d2eeb77`
+- **Commit Message**: `feat(models): add expense reimbursement status and receipt metadata`
+
+### Progression Summary
+- Added `ReimbursementStatus` enum (`pending`, `submitted`, `reimbursed`, `nonReimbursable`) with `label`, `icon`, `isReimbursable`, and cycling `next` helpers in `lib/models/expense.dart`.
+- Extended `VisitExpense` with `reimbursementStatus`, `receiptRef`, and `paidBy` fields plus backward-compatible JSON serialization.
+- Added reimbursement aggregation getters (`reimbursableExpenses`, `pendingReimbursementTotal`, `submittedReimbursementTotal`, `reimbursedTotal`, `nonReimbursableTotal`) on `OfficeVisit`.
+- Added unit tests in `test/expense_model_test.dart`.
+
+---
+
 ## [Phase 4] - 2026-12-29
 
 - **Phase**: Phase 4 — Settings, Summary Export & Final Polish
