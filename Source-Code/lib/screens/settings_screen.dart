@@ -17,6 +17,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _ratesFormKey = GlobalKey<FormState>();
   late final TextEditingController _rateController;
   late final TextEditingController _mealController;
+  late final TextEditingController _parkingController;
+  late final TextEditingController _taxController;
+  late final TextEditingController _monthlyBudgetController;
+  late final TextEditingController _employeeController;
+  late final TextEditingController _departmentController;
 
   @override
   void initState() {
@@ -28,29 +33,110 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _mealController = TextEditingController(
       text: settings.dailyMealAllowance.toStringAsFixed(0),
     );
+    _parkingController = TextEditingController(
+      text: settings.defaultParkingRate.toStringAsFixed(0),
+    );
+    _taxController = TextEditingController(
+      text: settings.defaultTaxRatePercent.toStringAsFixed(0),
+    );
+    _monthlyBudgetController = TextEditingController(
+      text: settings.monthlyBudgetLimit.toStringAsFixed(0),
+    );
+    _employeeController = TextEditingController(text: settings.employeeName);
+    _departmentController = TextEditingController(text: settings.department);
   }
 
   @override
   void dispose() {
     _rateController.dispose();
     _mealController.dispose();
+    _parkingController.dispose();
+    _taxController.dispose();
+    _monthlyBudgetController.dispose();
+    _employeeController.dispose();
+    _departmentController.dispose();
     super.dispose();
+  }
+
+  void _syncControllersFromSettings() {
+    final defaults = widget.controller.settings;
+    _rateController.text = defaults.ratePerKm.toStringAsFixed(0);
+    _mealController.text = defaults.dailyMealAllowance.toStringAsFixed(0);
+    _parkingController.text = defaults.defaultParkingRate.toStringAsFixed(0);
+    _taxController.text = defaults.defaultTaxRatePercent.toStringAsFixed(0);
+    _monthlyBudgetController.text = defaults.monthlyBudgetLimit.toStringAsFixed(
+      0,
+    );
+    _employeeController.text = defaults.employeeName;
+    _departmentController.text = defaults.department;
   }
 
   Future<void> _saveRates() async {
     if (!(_ratesFormKey.currentState?.validate() ?? false)) return;
     final rate = double.parse(_rateController.text.trim());
     final meal = double.parse(_mealController.text.trim());
+    final parking = double.tryParse(_parkingController.text.trim()) ?? 0.0;
+    final tax = double.tryParse(_taxController.text.trim()) ?? 0.0;
+    final monthly =
+        double.tryParse(_monthlyBudgetController.text.trim()) ?? 0.0;
     await widget.controller.updateSettings(
       widget.controller.settings.copyWith(
         ratePerKm: rate,
         dailyMealAllowance: meal,
+        defaultParkingRate: parking < 0 ? 0 : parking,
+        defaultTaxRatePercent: tax < 0 ? 0 : tax,
+        monthlyBudgetLimit: monthly < 0 ? 0 : monthly,
+        employeeName: _employeeController.text.trim(),
+        department: _departmentController.text.trim(),
       ),
     );
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Default calculator rates saved.')),
       );
+    }
+  }
+
+  Future<void> _copyCsv() async {
+    final csv = widget.controller.buildCsvReport();
+    await Clipboard.setData(ClipboardData(text: csv));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('CSV report copied to clipboard.')),
+      );
+    }
+  }
+
+  Future<void> _copyJsonBackup() async {
+    final backup = widget.controller.buildJsonBackup();
+    await Clipboard.setData(ClipboardData(text: backup));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('JSON backup copied to clipboard.')),
+      );
+    }
+  }
+
+  Future<void> _restoreJsonBackup() async {
+    final raw = await showDialog<String>(
+      context: context,
+      builder: (_) => const _RestoreBackupDialog(),
+    );
+    if (raw == null || raw.trim().isEmpty || !mounted) return;
+    try {
+      final count = await widget.controller.restoreFromJsonBackup(raw);
+      _syncControllersFromSettings();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Restored $count office visit(s) from backup.')),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Invalid backup JSON. Please check input.')),
+        );
+      }
     }
   }
 
@@ -128,9 +214,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     if (confirmed == true && mounted) {
       await widget.controller.clearAll();
-      final defaults = widget.controller.settings;
-      _rateController.text = defaults.ratePerKm.toStringAsFixed(0);
-      _mealController.text = defaults.dailyMealAllowance.toStringAsFixed(0);
+      _syncControllersFromSettings();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('All local data cleared.')),
@@ -221,6 +305,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     },
                   ),
                 ),
+                const SizedBox(height: 16),
+                Text(
+                  'Distance Unit',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<DistanceUnit>(
+                    segments: const [
+                      ButtonSegment(
+                        value: DistanceUnit.km,
+                        label: Text('Kilometers (km)'),
+                      ),
+                      ButtonSegment(
+                        value: DistanceUnit.mi,
+                        label: Text('Miles (mi)'),
+                      ),
+                    ],
+                    selected: {settings.distanceUnit},
+                    onSelectionChanged: (selection) {
+                      widget.controller.updateSettings(
+                        settings.copyWith(distanceUnit: selection.first),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Default to Round Trip'),
+                  subtitle: const Text('Pre-enable return travel in Calculator'),
+                  value: settings.autoRoundTrip,
+                  onChanged: (value) {
+                    widget.controller.updateSettings(
+                      settings.copyWith(autoRoundTrip: value),
+                    );
+                  },
+                ),
               ],
             ),
           ),
@@ -290,6 +415,71 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: _parkingController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration: InputDecoration(
+                            labelText:
+                                'Parking (${settings.currency.symbol})',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TextFormField(
+                          controller: _taxController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration: const InputDecoration(
+                            labelText: 'Tax / GST (%)',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _monthlyBudgetController,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText:
+                          'Monthly Budget Limit (${settings.currency.symbol})',
+                      hintText: '0 disables alert',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: _employeeController,
+                          textCapitalization: TextCapitalization.words,
+                          decoration: const InputDecoration(
+                            labelText: 'Employee Name',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TextFormField(
+                          controller: _departmentController,
+                          textCapitalization: TextCapitalization.words,
+                          decoration: const InputDecoration(
+                            labelText: 'Department',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 14),
                   FilledButton.icon(
                     onPressed: _saveRates,
@@ -326,6 +516,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const Divider(height: 1),
               ListTile(
+                leading: const Icon(Icons.table_chart_outlined),
+                title: const Text('Copy CSV Export'),
+                subtitle: const Text('Spreadsheet-ready visits and expenses'),
+                onTap: _copyCsv,
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.backup_outlined),
+                title: const Text('Copy JSON Backup'),
+                subtitle: const Text('Full offline backup of all Tripfee data'),
+                onTap: _copyJsonBackup,
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.restore_outlined),
+                title: const Text('Restore from JSON Backup'),
+                subtitle: const Text('Paste a previously exported JSON backup'),
+                onTap: _restoreJsonBackup,
+              ),
+              const Divider(height: 1),
+              ListTile(
                 leading: Icon(Icons.delete_sweep_outlined, color: scheme.error),
                 title: Text(
                   'Clear All Data',
@@ -352,6 +563,50 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'Version 1.0.0 · Offline-first local storage',
             ),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RestoreBackupDialog extends StatefulWidget {
+  const _RestoreBackupDialog();
+
+  @override
+  State<_RestoreBackupDialog> createState() => _RestoreBackupDialogState();
+}
+
+class _RestoreBackupDialogState extends State<_RestoreBackupDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Restore JSON Backup'),
+      content: SizedBox(
+        width: 460,
+        child: TextField(
+          controller: _controller,
+          maxLines: 8,
+          decoration: const InputDecoration(
+            hintText: 'Paste Tripfee JSON backup content here...',
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: const Text('Restore'),
         ),
       ],
     );
