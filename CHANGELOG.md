@@ -4,6 +4,22 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [dfefd23] - 2026-12-29 14:38:00 IST
+
+- **Prompt**: Phase 2 · Prompt 9/20 — Reimbursement Claims, Receipt Refs & Visit Duplication
+- **Progression**: `b024ae7` --> `6e3a1d8` --> `dfefd23`
+- **Old Commit Hash**: `b024ae7` (changelog commit: `6e3a1d8`)
+- **New Commit Hash**: `dfefd23`
+- **Commit Message**: `feat(expenses): add reimbursement claims, receipt refs, and visit duplication`
+
+### Progression Summary
+- Extended `VisitDetailScreen` (`lib/screens/visit_detail_screen.dart`) with 4-state visit status menu, tag chips, multi-day date range, and a "Duplicate visit" action.
+- Added reimbursement claim summary badges, bulk claim update menu (`Pending`, `Submitted`, `Reimbursed`), tap-to-cycle claim status chips, and `paidBy` / `receiptRef` fields in `_ExpenseFormSheet`.
+- Fixed `ensureVisible` before tapping "Create Visit" in `test/widget_test.dart`.
+- Added widget test in `test/visit_detail_test.dart`.
+
+---
+
 ## [b024ae7] - 2026-12-29 14:35:00 IST
 
 - **Prompt**: Phase 2 · Prompt 8/20 — Enhanced Visits Screen (Sort, Tag Filters & Multi-Day Badges)
