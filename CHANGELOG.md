@@ -4,6 +4,22 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [2f1ab60] - 2026-12-29 14:24:00 IST
+
+- **Prompt**: Phase 1 · Prompt 4/20 — Enhanced AppSettings & Formatters
+- **Progression**: `187fa20` --> `b9e6eef` --> `2f1ab60`
+- **Old Commit Hash**: `187fa20` (changelog commit: `b9e6eef`)
+- **New Commit Hash**: `2f1ab60`
+- **Commit Message**: `feat(settings): extend app settings and formatter utilities`
+
+### Progression Summary
+- Added `DistanceUnit` (`km`, `mi`) and extended `AppSettings` with `defaultParkingRate`, `monthlyBudgetLimit`, `defaultTaxRatePercent`, `autoRoundTrip`, `distanceUnit`, `employeeName`, and `department` fields with backward-compatible JSON serialization.
+- Added `distance` unit conversion, `compactDateRange`, `percent`, and `csvEscape` helpers to `Formatters`.
+- Fixed stale snapshot assertion in `test/office_location_test.dart` after toggling favorite state.
+- Added unit tests in `test/settings_model_test.dart`.
+
+---
+
 ## [187fa20] - 2026-12-29 14:21:00 IST
 
 - **Prompt**: Phase 1 · Prompt 3/20 — Saved Offices & Locations Directory Model
