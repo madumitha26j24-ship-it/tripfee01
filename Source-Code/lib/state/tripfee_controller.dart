@@ -4,6 +4,7 @@ import '../core/formatters.dart';
 import '../data/visit_storage.dart';
 import '../models/app_settings.dart';
 import '../models/expense.dart';
+import '../models/office_location.dart';
 import '../models/office_visit.dart';
 
 class TripfeeController extends ChangeNotifier {
@@ -11,11 +12,15 @@ class TripfeeController extends ChangeNotifier {
 
   final VisitStorage _storage;
   List<OfficeVisit> _visits = [];
+  List<OfficeLocation> _offices = [];
   AppSettings _settings = const AppSettings();
   bool _isLoading = false;
   int _idSequence = 0;
 
   List<OfficeVisit> get visits => List.unmodifiable(_visits);
+  List<OfficeLocation> get offices => List.unmodifiable(_offices);
+  List<OfficeLocation> get favoriteOffices =>
+      _offices.where((o) => o.isFavorite).toList();
   AppSettings get settings => _settings;
   bool get isLoading => _isLoading;
 
@@ -83,13 +88,54 @@ class TripfeeController extends ChangeNotifier {
     notifyListeners();
     try {
       final loadedVisits = await _storage.loadVisits();
+      final loadedOffices = await _storage.loadOffices();
       final loadedSettings = await _storage.loadSettings();
       _visits = _sortVisits(loadedVisits);
+      _offices = _sortOffices(loadedOffices);
       _settings = loadedSettings;
     } finally {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  OfficeLocation? officeById(String id) {
+    for (final office in _offices) {
+      if (office.id == id) return office;
+    }
+    return null;
+  }
+
+  Future<OfficeLocation> addOffice(OfficeLocation office) async {
+    final created = office.id.isEmpty
+        ? office.copyWith(id: generateId('office'))
+        : office;
+    _offices = _sortOffices([created, ..._offices]);
+    notifyListeners();
+    await _storage.saveOffices(_offices);
+    return created;
+  }
+
+  Future<void> updateOffice(OfficeLocation updated) async {
+    final index = _offices.indexWhere((o) => o.id == updated.id);
+    if (index == -1) return;
+    final next = List<OfficeLocation>.from(_offices);
+    next[index] = updated;
+    _offices = _sortOffices(next);
+    notifyListeners();
+    await _storage.saveOffices(_offices);
+  }
+
+  Future<void> deleteOffice(String officeId) async {
+    _offices = _offices.where((o) => o.id != officeId).toList();
+    notifyListeners();
+    await _storage.saveOffices(_offices);
+  }
+
+  Future<void> toggleOfficeFavorite(String officeId) async {
+    final office = officeById(officeId);
+    if (office == null) return;
+    await updateOffice(office.copyWith(isFavorite: !office.isFavorite));
   }
 
   OfficeVisit? visitById(String id) {
@@ -202,6 +248,7 @@ class TripfeeController extends ChangeNotifier {
 
   Future<void> clearAll() async {
     _visits = [];
+    _offices = [];
     _settings = const AppSettings();
     notifyListeners();
     await _storage.clearAll();
@@ -254,6 +301,17 @@ class TripfeeController extends ChangeNotifier {
   List<OfficeVisit> _sortVisits(List<OfficeVisit> input) {
     final copy = List<OfficeVisit>.from(input);
     copy.sort((a, b) => b.visitDate.compareTo(a.visitDate));
+    return copy;
+  }
+
+  List<OfficeLocation> _sortOffices(List<OfficeLocation> input) {
+    final copy = List<OfficeLocation>.from(input);
+    copy.sort((a, b) {
+      if (a.isFavorite != b.isFavorite) {
+        return a.isFavorite ? -1 : 1;
+      }
+      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
     return copy;
   }
 }
