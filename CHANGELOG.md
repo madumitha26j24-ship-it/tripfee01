@@ -4,6 +4,21 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [b024ae7] - 2026-12-29 14:35:00 IST
+
+- **Prompt**: Phase 2 · Prompt 8/20 — Enhanced Visits Screen (Sort, Tag Filters & Multi-Day Badges)
+- **Progression**: `04601f2` --> `a4b3d17` --> `b024ae7`
+- **Old Commit Hash**: `04601f2` (changelog commit: `a4b3d17`)
+- **New Commit Hash**: `b024ae7`
+- **Commit Message**: `feat(visits): add sorting, status/tag filters, and multi-day badges`
+
+### Progression Summary
+- Added sort menu (`Newest`, `Oldest`, `Highest Spend`, `Highest Budget`), 4-state status filters (`Planned`, `In Progress`, `Completed`, `Cancelled`), and dynamic `#tag` filter chips to `VisitsScreen`.
+- Added multi-day date range and duration badge plus tag pills on visit cards, with distinct styling for cancelled status.
+- Fixed `scrollUntilVisible` target in `test/visit_form_test.dart` and `test/widget_test.dart` to use the outer `ListView` scrollable.
+
+---
+
 ## [04601f2] - 2026-12-29 14:32:00 IST
 
 - **Prompt**: Phase 2 · Prompt 7/20 — Enhanced Visit Form (Saved Office Picker, Return Date & Tags)
