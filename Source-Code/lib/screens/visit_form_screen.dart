@@ -34,9 +34,20 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
   late final TextEditingController _notesController;
 
   late DateTime _visitDate;
+  DateTime? _endDate;
   late TransportMode _transportMode;
   late VisitStatus _status;
+  late Set<String> _selectedTags;
   bool _saving = false;
+
+  static const List<String> _presetTags = [
+    'Client',
+    'Audit',
+    'Training',
+    'Team Sync',
+    'Sales',
+    'Site Visit',
+  ];
 
   @override
   void initState() {
@@ -61,11 +72,34 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
       text: visit?.notes ?? office?.notes ?? '',
     );
     _visitDate = visit?.visitDate ?? DateTime.now();
+    _endDate = visit?.endDate;
     _transportMode =
         visit?.transportMode ??
         office?.defaultTransportMode ??
         TransportMode.car;
     _status = visit?.status ?? VisitStatus.planned;
+    _selectedTags = Set<String>.from(visit?.tags ?? const []);
+  }
+
+  void _applyOfficePreset(OfficeLocation office) {
+    setState(() {
+      _officeController.text = office.name;
+      _cityController.text = office.city;
+      if (office.defaultDistanceKm > 0) {
+        _distanceController.text = office.defaultDistanceKm.toStringAsFixed(0);
+      }
+      _transportMode = office.defaultTransportMode;
+      if (_notesController.text.trim().isEmpty && office.notes.isNotEmpty) {
+        _notesController.text = office.notes;
+      }
+    });
+  }
+
+  int get _durationDays {
+    if (_endDate == null || _endDate!.isBefore(_visitDate)) return 1;
+    final start = DateTime(_visitDate.year, _visitDate.month, _visitDate.day);
+    final end = DateTime(_endDate!.year, _endDate!.month, _endDate!.day);
+    return end.difference(start).inDays + 1;
   }
 
   @override
@@ -87,7 +121,26 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
       lastDate: DateTime(2035),
     );
     if (picked != null) {
-      setState(() => _visitDate = picked);
+      setState(() {
+        _visitDate = picked;
+        if (_endDate != null && _endDate!.isBefore(picked)) {
+          _endDate = picked;
+        }
+      });
+    }
+  }
+
+  Future<void> _pickEndDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _endDate != null && !_endDate!.isBefore(_visitDate)
+          ? _endDate!
+          : _visitDate,
+      firstDate: _visitDate,
+      lastDate: DateTime(2035),
+    );
+    if (picked != null) {
+      setState(() => _endDate = picked);
     }
   }
 
@@ -97,18 +150,22 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
 
     final budget = double.tryParse(_budgetController.text.trim()) ?? 0.0;
     final distance = double.tryParse(_distanceController.text.trim()) ?? 0.0;
+    final tags = _selectedTags.toList()..sort();
 
     if (widget.isEditing) {
       final updated = widget.existingVisit!.copyWith(
         officeName: _officeController.text.trim(),
         city: _cityController.text.trim(),
         visitDate: _visitDate,
+        endDate: _endDate,
+        clearEndDate: _endDate == null,
         purpose: _purposeController.text.trim(),
         estimatedBudget: budget,
         distanceKm: distance,
         transportMode: _transportMode,
         status: _status,
         notes: _notesController.text.trim(),
+        tags: tags,
       );
       await widget.controller.updateVisit(updated);
       if (mounted) Navigator.of(context).pop(updated);
@@ -119,12 +176,14 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
           officeName: _officeController.text.trim(),
           city: _cityController.text.trim(),
           visitDate: _visitDate,
+          endDate: _endDate,
           purpose: _purposeController.text.trim(),
           estimatedBudget: budget,
           distanceKm: distance,
           transportMode: _transportMode,
           status: _status,
           notes: _notesController.text.trim(),
+          tags: tags,
         ),
       );
       if (mounted) Navigator.of(context).pop(created);
@@ -134,6 +193,9 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
   @override
   Widget build(BuildContext context) {
     final currencySymbol = widget.controller.settings.currency.symbol;
+    final offices = widget.controller.offices;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     return Scaffold(
       appBar: AppBar(
@@ -144,6 +206,26 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (!widget.isEditing && offices.isNotEmpty) ...[
+              DropdownButtonFormField<OfficeLocation>(
+                decoration: const InputDecoration(
+                  labelText: 'Quick-fill from saved office',
+                  prefixIcon: Icon(Icons.location_city_outlined),
+                ),
+                items: offices
+                    .map(
+                      (office) => DropdownMenuItem(
+                        value: office,
+                        child: Text('${office.name} (${office.city})'),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (office) {
+                  if (office != null) _applyOfficePreset(office);
+                },
+              ),
+              const SizedBox(height: 14),
+            ],
             TextFormField(
               controller: _officeController,
               textCapitalization: TextCapitalization.words,
@@ -172,18 +254,62 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                   : null,
             ),
             const SizedBox(height: 14),
-            InkWell(
-              onTap: _pickDate,
-              borderRadius: BorderRadius.circular(12),
-              child: InputDecorator(
-                decoration: const InputDecoration(
-                  labelText: 'Visit Date',
-                  prefixIcon: Icon(Icons.calendar_today_outlined),
-                  suffixIcon: Icon(Icons.arrow_drop_down),
+            Row(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    onTap: _pickDate,
+                    borderRadius: BorderRadius.circular(12),
+                    child: InputDecorator(
+                      decoration: const InputDecoration(
+                        labelText: 'Start Date',
+                        prefixIcon: Icon(Icons.calendar_today_outlined),
+                      ),
+                      child: Text(Formatters.compactDate(_visitDate)),
+                    ),
+                  ),
                 ),
-                child: Text(Formatters.compactDate(_visitDate)),
-              ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: InkWell(
+                    onTap: _pickEndDate,
+                    borderRadius: BorderRadius.circular(12),
+                    child: InputDecorator(
+                      decoration: InputDecoration(
+                        labelText: 'Return Date',
+                        prefixIcon: const Icon(Icons.event_outlined),
+                        suffixIcon: _endDate != null
+                            ? IconButton(
+                                tooltip: 'Clear return date',
+                                icon: const Icon(Icons.close, size: 18),
+                                onPressed: () =>
+                                    setState(() => _endDate = null),
+                              )
+                            : null,
+                      ),
+                      child: Text(
+                        _endDate != null
+                            ? Formatters.compactDate(_endDate!)
+                            : 'Same day',
+                        style: _endDate == null
+                            ? TextStyle(color: scheme.onSurfaceVariant)
+                            : null,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
+            if (_endDate != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Trip duration: $_durationDays day${_durationDays == 1 ? '' : 's'}',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
             const SizedBox(height: 14),
             TextFormField(
               controller: _purposeController,
@@ -261,23 +387,52 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
               },
             ),
             const SizedBox(height: 14),
-            SegmentedButton<VisitStatus>(
-              segments: const [
-                ButtonSegment(
-                  value: VisitStatus.planned,
-                  label: Text('Planned'),
-                  icon: Icon(Icons.schedule_outlined),
-                ),
-                ButtonSegment(
-                  value: VisitStatus.completed,
-                  label: Text('Completed'),
-                  icon: Icon(Icons.check_circle_outline),
-                ),
-              ],
-              selected: {_status},
-              onSelectionChanged: (selection) {
-                setState(() => _status = selection.first);
-              },
+            Text(
+              'Status',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: VisitStatus.values.map((status) {
+                return ChoiceChip(
+                  avatar: Icon(status.icon, size: 16),
+                  label: Text(status.label),
+                  selected: _status == status,
+                  onSelected: (_) => setState(() => _status = status),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Tags (optional)',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: _presetTags.map((tag) {
+                final selected = _selectedTags.contains(tag);
+                return FilterChip(
+                  label: Text(tag),
+                  selected: selected,
+                  onSelected: (value) {
+                    setState(() {
+                      if (value) {
+                        _selectedTags.add(tag);
+                      } else {
+                        _selectedTags.remove(tag);
+                      }
+                    });
+                  },
+                );
+              }).toList(),
             ),
             const SizedBox(height: 14),
             TextFormField(
