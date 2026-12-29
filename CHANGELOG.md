@@ -4,6 +4,21 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [814f893] - 2026-12-29 14:41:00 IST
+
+- **Prompt**: Phase 2 · Prompt 10/20 — Reimbursement Claims Tracker & Shared UI Widgets
+- **Progression**: `dfefd23` --> `aed087d` --> `814f893`
+- **Old Commit Hash**: `dfefd23` (changelog commit: `aed087d`)
+- **New Commit Hash**: `814f893`
+- **Commit Message**: `feat(claims): add reimbursement claims tracker screen and shared widgets`
+
+### Progression Summary
+- Created shared `BudgetProgressBar` and `EmptyStateCard` widgets (`lib/widgets/tripfee_widgets.dart`) with near-budget and over-budget color thresholds.
+- Created `ClaimsScreen` (`lib/screens/claims_screen.dart`) aggregating all expenses across visits with status summary banner, claim filter chips, filtered totals, and drill-down navigation.
+- Added widget test in `test/claims_screen_test.dart`.
+
+---
+
 ## [dfefd23] - 2026-12-29 14:38:00 IST
 
 - **Prompt**: Phase 2 · Prompt 9/20 — Reimbursement Claims, Receipt Refs & Visit Duplication
