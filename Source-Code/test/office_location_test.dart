@@ -45,8 +45,9 @@ void main() {
     await controller.toggleOfficeFavorite(created.id);
     expect(controller.favoriteOffices.length, 1);
 
+    final current = controller.officeById(created.id)!;
     await controller.updateOffice(
-      created.copyWith(contactPerson: 'Rohan Mehta'),
+      current.copyWith(contactPerson: 'Rohan Mehta'),
     );
     expect(controller.officeById(created.id)?.contactPerson, 'Rohan Mehta');
 

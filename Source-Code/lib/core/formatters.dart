@@ -46,8 +46,37 @@ class Formatters {
     return '$day $month ${date.year}';
   }
 
-  static String distance(double km) {
-    final value = km % 1 == 0 ? km.toStringAsFixed(0) : km.toStringAsFixed(1);
-    return '$value km';
+  static String distance(double km, [DistanceUnit unit = DistanceUnit.km]) {
+    final converted = unit.fromKm(km);
+    final value = converted % 1 == 0
+        ? converted.toStringAsFixed(0)
+        : converted.toStringAsFixed(1);
+    return '$value ${unit.symbol}';
+  }
+
+  static String compactDateRange(DateTime start, DateTime? end) {
+    if (end == null ||
+        (start.year == end.year &&
+            start.month == end.month &&
+            start.day == end.day)) {
+      return compactDate(start);
+    }
+    return '${compactDate(start)} – ${compactDate(end)}';
+  }
+
+  static String percent(double ratio) {
+    final pct = (ratio * 100).clamp(0, 999);
+    return '${pct.toStringAsFixed(pct % 1 == 0 ? 0 : 1)}%';
+  }
+
+  static String csvEscape(String value) {
+    final escaped = value.replaceAll('"', '""');
+    if (escaped.contains(',') ||
+        escaped.contains('"') ||
+        escaped.contains('\n') ||
+        escaped.contains('\r')) {
+      return '"$escaped"';
+    }
+    return escaped;
   }
 }
