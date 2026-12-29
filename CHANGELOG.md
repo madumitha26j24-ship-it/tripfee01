@@ -4,6 +4,22 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [19e85b9] - 2026-12-29 14:30:00 IST
+
+- **Prompt**: Phase 2 · Prompt 6/20 — Saved Offices Directory Screen & Form
+- **Progression**: `b479369` --> `595a2f8` --> `19e85b9`
+- **Old Commit Hash**: `b479369` (changelog commit: `595a2f8`)
+- **New Commit Hash**: `19e85b9`
+- **Commit Message**: `feat(offices): add saved offices directory screen and visit pre-fill`
+
+### Progression Summary
+- Created `OfficesScreen` (`lib/screens/offices_screen.dart`) with search, favorite star toggle, add/edit bottom sheet, delete confirmation, and quick "Plan Visit" action.
+- Extended `VisitFormScreen` with optional `initialOffice` parameter to pre-fill office name, city, default distance, transport mode, and notes.
+- Added a "Saved Offices" shortcut button beside the search bar on `VisitsScreen`.
+- Added widget test in `test/offices_screen_test.dart`.
+
+---
+
 ## [b479369] - 2026-12-29 14:27:00 IST
 
 - **Prompt**: Phase 1 · Prompt 5/20 — Cost Preset Templates Model & Storage
