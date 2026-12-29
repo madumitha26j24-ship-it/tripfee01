@@ -4,6 +4,20 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [21117ad] - 2026-12-29 15:08:00 IST
+
+- **Prompt**: Phase 4 · Prompt 19/20 — End-to-End Integration Test & Documentation
+- **Progression**: `e61bb1a` --> `2d4db8d` --> `21117ad`
+- **Old Commit Hash**: `e61bb1a` (changelog commit: `2d4db8d`)
+- **New Commit Hash**: `21117ad`
+- **Commit Message**: `test(integration): add HomeShell end-to-end test and update README`
+
+### Progression Summary
+- Rewrote `README.md` with complete Tripfee feature overview, architecture guide, and run/build commands.
+- Added integration test in `test/home_shell_test.dart` covering AppBar sample data loading, idempotency, Cost Analytics navigation, and Reimbursement Claims navigation.
+
+---
+
 ## [e61bb1a] - 2026-12-29 15:05:00 IST
 
 - **Prompt**: Phase 4 · Prompt 18/20 — Sample Data Loader & AppBar Tools Menu
