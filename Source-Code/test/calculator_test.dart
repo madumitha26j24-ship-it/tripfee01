@@ -29,6 +29,46 @@ void main() {
     expect(estimate.costPerDay, 3000);
   });
 
+  test('CostEstimator handles tax, traveler split, and mode comparison', () {
+    final estimate = CostEstimator.calculate(
+      oneWayDistanceKm: 50,
+      isRoundTrip: true,
+      ratePerKm: 10,
+      days: 1,
+      dailyMealAllowance: 500,
+      nights: 0,
+      hotelRatePerNight: 0,
+      parkingAndTolls: 0,
+      miscBuffer: 0,
+      taxRatePercent: 10,
+      travelers: 2,
+    );
+
+    // Travel = 1000, Meals = 500 * 2 = 1000, Subtotal = 2000, Tax = 200, Total = 2200
+    expect(estimate.subtotal, 2000);
+    expect(estimate.taxAmount, 200);
+    expect(estimate.totalEstimatedCost, 2200);
+    expect(estimate.costPerTraveler, 1100);
+    expect(estimate.toNotesSummary('₹'), contains('Tax (10.0%)'));
+
+    final comparison = CostEstimator.compareModes(
+      oneWayDistanceKm: 100,
+      isRoundTrip: true,
+      baseRatePerKm: 12,
+      days: 1,
+      dailyMealAllowance: 500,
+      nights: 0,
+      hotelRatePerNight: 0,
+      parkingAndTolls: 300,
+      miscBuffer: 0,
+    );
+
+    expect(comparison.length, 5);
+    expect(comparison.first.mode, TransportMode.bus);
+    expect(comparison.first.isCheapest, isTrue);
+    expect(comparison.last.mode, TransportMode.flight);
+  });
+
   testWidgets('Overview shows summary metrics and category spending', (
     tester,
   ) async {
