@@ -4,6 +4,22 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [b2a7f0f] - 2026-12-29 14:59:00 IST
+
+- **Prompt**: Phase 4 · Prompt 16/20 — CSV Export & JSON Backup/Restore Engine
+- **Progression**: `f3df91d` --> `2b24de4` --> `b2a7f0f`
+- **Old Commit Hash**: `f3df91d` (changelog commit: `2b24de4`)
+- **New Commit Hash**: `b2a7f0f`
+- **Commit Message**: `feat(export): add CSV exporter, JSON backup/restore, and claim summary metadata`
+
+### Progression Summary
+- Created `ReportExporter` and `TripfeeBackupData` (`lib/core/report_exporter.dart`) with properly escaped CSV generation and schema-versioned JSON backup/restore.
+- Wired `buildCsvReport`, `buildJsonBackup`, and `restoreFromJsonBackup` into `TripfeeController`.
+- Enhanced `buildSummaryReport` with employee name, department, in-progress count, and reimbursement claim totals.
+- Added unit tests in `test/export_backup_test.dart`.
+
+---
+
 ## [f3df91d] - 2026-12-29 14:56:00 IST
 
 - **Prompt**: Phase 3 · Prompt 15/20 — Enhanced Overview Dashboard
