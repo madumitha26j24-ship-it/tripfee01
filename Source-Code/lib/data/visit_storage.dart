@@ -5,12 +5,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/app_settings.dart';
 import '../models/office_location.dart';
 import '../models/office_visit.dart';
+import '../models/trip_template.dart';
 
 abstract class VisitStorage {
   Future<List<OfficeVisit>> loadVisits();
   Future<void> saveVisits(List<OfficeVisit> visits);
   Future<List<OfficeLocation>> loadOffices();
   Future<void> saveOffices(List<OfficeLocation> offices);
+  Future<List<TripTemplate>> loadTemplates();
+  Future<void> saveTemplates(List<TripTemplate> templates);
   Future<AppSettings> loadSettings();
   Future<void> saveSettings(AppSettings settings);
   Future<void> clearAll();
@@ -19,6 +22,7 @@ abstract class VisitStorage {
 class SharedPreferencesVisitStorage implements VisitStorage {
   static const String _visitsKey = 'tripfee_visits_v1';
   static const String _officesKey = 'tripfee_offices_v1';
+  static const String _templatesKey = 'tripfee_templates_v1';
   static const String _settingsKey = 'tripfee_settings_v1';
 
   @override
@@ -72,6 +76,31 @@ class SharedPreferencesVisitStorage implements VisitStorage {
   }
 
   @override
+  Future<List<TripTemplate>> loadTemplates() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_templatesKey);
+    if (raw == null || raw.isEmpty) {
+      return [];
+    }
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded
+          .whereType<Map<String, dynamic>>()
+          .map(TripTemplate.fromJson)
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  @override
+  Future<void> saveTemplates(List<TripTemplate> templates) async {
+    final prefs = await SharedPreferences.getInstance();
+    final encoded = jsonEncode(templates.map((t) => t.toJson()).toList());
+    await prefs.setString(_templatesKey, encoded);
+  }
+
+  @override
   Future<AppSettings> loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_settingsKey);
@@ -97,6 +126,7 @@ class SharedPreferencesVisitStorage implements VisitStorage {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_visitsKey);
     await prefs.remove(_officesKey);
+    await prefs.remove(_templatesKey);
     await prefs.remove(_settingsKey);
   }
 }
@@ -105,13 +135,16 @@ class InMemoryVisitStorage implements VisitStorage {
   InMemoryVisitStorage({
     List<OfficeVisit>? initialVisits,
     List<OfficeLocation>? initialOffices,
+    List<TripTemplate>? initialTemplates,
     AppSettings initialSettings = const AppSettings(),
   }) : _visits = List<OfficeVisit>.from(initialVisits ?? const []),
        _offices = List<OfficeLocation>.from(initialOffices ?? const []),
+       _templates = List<TripTemplate>.from(initialTemplates ?? const []),
        _settings = initialSettings;
 
   List<OfficeVisit> _visits;
   List<OfficeLocation> _offices;
+  List<TripTemplate> _templates;
   AppSettings _settings;
 
   @override
@@ -133,6 +166,15 @@ class InMemoryVisitStorage implements VisitStorage {
   }
 
   @override
+  Future<List<TripTemplate>> loadTemplates() async =>
+      List<TripTemplate>.from(_templates);
+
+  @override
+  Future<void> saveTemplates(List<TripTemplate> templates) async {
+    _templates = List<TripTemplate>.from(templates);
+  }
+
+  @override
   Future<AppSettings> loadSettings() async => _settings;
 
   @override
@@ -144,6 +186,7 @@ class InMemoryVisitStorage implements VisitStorage {
   Future<void> clearAll() async {
     _visits = [];
     _offices = [];
+    _templates = [];
     _settings = const AppSettings();
   }
 }

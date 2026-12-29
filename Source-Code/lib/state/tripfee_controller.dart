@@ -6,6 +6,7 @@ import '../models/app_settings.dart';
 import '../models/expense.dart';
 import '../models/office_location.dart';
 import '../models/office_visit.dart';
+import '../models/trip_template.dart';
 
 class TripfeeController extends ChangeNotifier {
   TripfeeController({required this._storage});
@@ -13,6 +14,7 @@ class TripfeeController extends ChangeNotifier {
   final VisitStorage _storage;
   List<OfficeVisit> _visits = [];
   List<OfficeLocation> _offices = [];
+  List<TripTemplate> _customTemplates = [];
   AppSettings _settings = const AppSettings();
   bool _isLoading = false;
   int _idSequence = 0;
@@ -21,6 +23,10 @@ class TripfeeController extends ChangeNotifier {
   List<OfficeLocation> get offices => List.unmodifiable(_offices);
   List<OfficeLocation> get favoriteOffices =>
       _offices.where((o) => o.isFavorite).toList();
+  List<TripTemplate> get customTemplates =>
+      List.unmodifiable(_customTemplates);
+  List<TripTemplate> get templates =>
+      List.unmodifiable([...TripTemplate.builtInDefaults, ..._customTemplates]);
   AppSettings get settings => _settings;
   bool get isLoading => _isLoading;
 
@@ -68,6 +74,33 @@ class TripfeeController extends ChangeNotifier {
 
   double get totalRemainingBudget => totalEstimatedBudget - totalActualSpend;
 
+  double get totalPendingReimbursement =>
+      _visits.fold<double>(0.0, (sum, v) => sum + v.pendingReimbursementTotal);
+
+  double get totalSubmittedReimbursement => _visits.fold<double>(
+    0.0,
+    (sum, v) => sum + v.submittedReimbursementTotal,
+  );
+
+  double get totalReimbursed =>
+      _visits.fold<double>(0.0, (sum, v) => sum + v.reimbursedTotal);
+
+  double monthlySpendFor(DateTime month) {
+    return _visits
+        .where(
+          (v) => v.visitDate.year == month.year && v.visitDate.month == month.month,
+        )
+        .fold<double>(0.0, (sum, v) => sum + v.totalActualCost);
+  }
+
+  double monthlyBudgetFor(DateTime month) {
+    return _visits
+        .where(
+          (v) => v.visitDate.year == month.year && v.visitDate.month == month.month,
+        )
+        .fold<double>(0.0, (sum, v) => sum + v.estimatedBudget);
+  }
+
   Map<ExpenseCategory, double> get categoryTotals {
     final map = <ExpenseCategory, double>{};
     for (final visit in _visits) {
@@ -89,14 +122,34 @@ class TripfeeController extends ChangeNotifier {
     try {
       final loadedVisits = await _storage.loadVisits();
       final loadedOffices = await _storage.loadOffices();
+      final loadedTemplates = await _storage.loadTemplates();
       final loadedSettings = await _storage.loadSettings();
       _visits = _sortVisits(loadedVisits);
       _offices = _sortOffices(loadedOffices);
+      _customTemplates = loadedTemplates;
       _settings = loadedSettings;
     } finally {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  Future<TripTemplate> addTemplate(TripTemplate template) async {
+    final created = template.id.isEmpty
+        ? template.copyWith(id: generateId('tpl'), isBuiltIn: false)
+        : template.copyWith(isBuiltIn: false);
+    _customTemplates = [created, ..._customTemplates];
+    notifyListeners();
+    await _storage.saveTemplates(_customTemplates);
+    return created;
+  }
+
+  Future<void> deleteTemplate(String templateId) async {
+    _customTemplates = _customTemplates
+        .where((t) => t.id != templateId)
+        .toList();
+    notifyListeners();
+    await _storage.saveTemplates(_customTemplates);
   }
 
   OfficeLocation? officeById(String id) {
@@ -240,6 +293,22 @@ class TripfeeController extends ChangeNotifier {
     await updateVisit(visit.copyWith(expenses: nextExpenses));
   }
 
+  Future<void> bulkUpdateReimbursementStatus(
+    String visitId,
+    ReimbursementStatus status,
+  ) async {
+    final visit = visitById(visitId);
+    if (visit == null) return;
+    final nextExpenses = visit.expenses
+        .map(
+          (e) => e.reimbursementStatus.isReimbursable
+              ? e.copyWith(reimbursementStatus: status)
+              : e,
+        )
+        .toList();
+    await updateVisit(visit.copyWith(expenses: nextExpenses));
+  }
+
   Future<void> updateSettings(AppSettings updated) async {
     _settings = updated;
     notifyListeners();
@@ -249,6 +318,7 @@ class TripfeeController extends ChangeNotifier {
   Future<void> clearAll() async {
     _visits = [];
     _offices = [];
+    _customTemplates = [];
     _settings = const AppSettings();
     notifyListeners();
     await _storage.clearAll();
