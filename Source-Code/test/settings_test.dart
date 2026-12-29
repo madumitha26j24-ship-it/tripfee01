@@ -35,7 +35,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.settings.themeMode, ThemeMode.dark);
 
+    final listScrollable = find.byType(Scrollable).first;
+
     // Update default rates.
+    await tester.scrollUntilVisible(
+      find.widgetWithText(TextFormField, 'Rate / km (₹)'),
+      200,
+      scrollable: listScrollable,
+    );
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Rate / km (₹)'),
       '15',
@@ -44,6 +51,13 @@ void main() {
       find.widgetWithText(TextFormField, 'Meal / day (₹)'),
       '750',
     );
+    await tester.scrollUntilVisible(
+      find.text('Save Default Rates'),
+      200,
+      scrollable: listScrollable,
+    );
+    await tester.ensureVisible(find.text('Save Default Rates'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Save Default Rates'));
     await tester.pumpAndSettle();
     expect(controller.settings.ratePerKm, 15);
@@ -53,9 +67,9 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Preview Summary Report'),
       200,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: listScrollable,
     );
-    await tester.drag(find.byType(ListView), const Offset(0, -160));
+    await tester.ensureVisible(find.text('Preview Summary Report'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Preview Summary Report'));
     await tester.pumpAndSettle();
@@ -68,9 +82,9 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Clear All Data'),
       200,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: listScrollable,
     );
-    await tester.drag(find.byType(ListView), const Offset(0, -160));
+    await tester.ensureVisible(find.text('Clear All Data'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Clear All Data'));
     await tester.pumpAndSettle();

@@ -2,7 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/office_visit.dart';
 import '../state/tripfee_controller.dart';
+import 'analytics_screen.dart';
 import 'calculator_screen.dart';
+import 'claims_screen.dart';
+import 'offices_screen.dart';
 import 'overview_screen.dart';
 import 'settings_screen.dart';
 import 'visit_form_screen.dart';
@@ -75,7 +78,83 @@ class _HomeShellState extends State<HomeShell> {
         }
 
         return Scaffold(
-          appBar: AppBar(title: Text('Tripfee · ${_titles[_selectedIndex]}')),
+          appBar: AppBar(
+            title: Text('Tripfee · ${_titles[_selectedIndex]}'),
+            actions: [
+              PopupMenuButton<String>(
+                tooltip: 'More tools',
+                onSelected: (action) async {
+                  switch (action) {
+                    case 'analytics':
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              AnalyticsScreen(controller: widget.controller),
+                        ),
+                      );
+                    case 'claims':
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              ClaimsScreen(controller: widget.controller),
+                        ),
+                      );
+                    case 'offices':
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              OfficesScreen(controller: widget.controller),
+                        ),
+                      );
+                    case 'sample':
+                      await widget.controller.loadSampleData();
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Sample offices and visits loaded.'),
+                          ),
+                        );
+                      }
+                  }
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(
+                    value: 'analytics',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.bar_chart_outlined),
+                      title: Text('Cost Analytics'),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'claims',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.receipt_long_outlined),
+                      title: Text('Reimbursement Claims'),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'offices',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.location_city_outlined),
+                      title: Text('Saved Offices'),
+                    ),
+                  ),
+                  PopupMenuDivider(),
+                  PopupMenuItem(
+                    value: 'sample',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.auto_fix_high_outlined),
+                      title: Text('Load Sample Data'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
           body: body,
           floatingActionButton: _selectedIndex == 1
               ? FloatingActionButton.extended(

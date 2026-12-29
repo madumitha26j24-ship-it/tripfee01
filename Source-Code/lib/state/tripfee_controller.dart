@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/formatters.dart';
 import '../core/report_exporter.dart';
+import '../data/sample_data.dart';
 import '../data/visit_storage.dart';
 import '../models/app_settings.dart';
 import '../models/expense.dart';
@@ -314,6 +315,22 @@ class TripfeeController extends ChangeNotifier {
     _settings = updated;
     notifyListeners();
     await _storage.saveSettings(_settings);
+  }
+
+  Future<void> loadSampleData() async {
+    final existingOfficeIds = _offices.map((o) => o.id).toSet();
+    final existingVisitIds = _visits.map((v) => v.id).toSet();
+    final newOffices = SampleData.offices()
+        .where((o) => !existingOfficeIds.contains(o.id))
+        .toList();
+    final newVisits = SampleData.visits()
+        .where((v) => !existingVisitIds.contains(v.id))
+        .toList();
+    _offices = _sortOffices([..._offices, ...newOffices]);
+    _visits = _sortVisits([..._visits, ...newVisits]);
+    notifyListeners();
+    await _storage.saveOffices(_offices);
+    await _storage.saveVisits(_visits);
   }
 
   Future<void> clearAll() async {
