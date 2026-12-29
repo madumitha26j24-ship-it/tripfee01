@@ -4,6 +4,21 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [05415a2] - 2026-12-29 15:11:00 IST
+
+- **Prompt**: Phase 4 · Prompt 20/20 — Release v1.1.0+2 Polish, Cleanup & APK Build
+- **Progression**: `21117ad` --> `3bd1eff` --> `05415a2`
+- **Old Commit Hash**: `21117ad` (changelog commit: `3bd1eff`)
+- **New Commit Hash**: `05415a2`
+- **Commit Message**: `chore(release): bump version to 1.1.0+2 and fix unused test import`
+
+### Progression Summary
+- Bumped package version from `1.0.0+1` to `1.1.0+2` in `Source-Code/pubspec.yaml` and updated the About version label in `SettingsScreen`.
+- Removed unused `material_ui` import from `test/home_shell_test.dart` so `flutter analyze` reports zero issues.
+- Updated `apk/README.md` with release build output notes for `tripfee-1.1.0.apk`.
+
+---
+
 ## [21117ad] - 2026-12-29 15:08:00 IST
 
 - **Prompt**: Phase 4 · Prompt 19/20 — End-to-End Integration Test & Documentation
