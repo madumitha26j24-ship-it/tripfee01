@@ -41,10 +41,11 @@ void main() {
       '7200',
     );
 
+    final listScrollable = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
       find.text('Client'),
       200,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: listScrollable,
     );
     await tester.tap(find.text('Client'));
     await tester.pumpAndSettle();
@@ -55,7 +56,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Create Visit'),
       200,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: listScrollable,
     );
     await tester.tap(find.text('Create Visit'));
     await tester.pumpAndSettle();

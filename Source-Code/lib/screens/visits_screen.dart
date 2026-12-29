@@ -7,7 +7,18 @@ import 'offices_screen.dart';
 import 'visit_detail_screen.dart';
 import 'visit_form_screen.dart';
 
-enum _VisitFilter { all, planned, completed }
+enum _VisitFilter { all, planned, inProgress, completed, cancelled }
+
+enum _VisitSort {
+  newest('Newest'),
+  oldest('Oldest'),
+  highestSpend('Highest Spend'),
+  highestBudget('Highest Budget');
+
+  const _VisitSort(this.label);
+
+  final String label;
+}
 
 class VisitsScreen extends StatefulWidget {
   const VisitsScreen({super.key, required this.controller});
@@ -21,6 +32,8 @@ class VisitsScreen extends StatefulWidget {
 class _VisitsScreenState extends State<VisitsScreen> {
   final TextEditingController _searchController = TextEditingController();
   _VisitFilter _filter = _VisitFilter.all;
+  _VisitSort _sort = _VisitSort.newest;
+  String? _selectedTag;
   String _query = '';
 
   @override
@@ -30,23 +43,47 @@ class _VisitsScreenState extends State<VisitsScreen> {
   }
 
   List<OfficeVisit> _applyFilters(List<OfficeVisit> visits) {
-    return visits.where((visit) {
+    final result = visits.where((visit) {
       if (_filter == _VisitFilter.planned &&
           visit.status != VisitStatus.planned) {
+        return false;
+      }
+      if (_filter == _VisitFilter.inProgress &&
+          visit.status != VisitStatus.inProgress) {
         return false;
       }
       if (_filter == _VisitFilter.completed &&
           visit.status != VisitStatus.completed) {
         return false;
       }
+      if (_filter == _VisitFilter.cancelled &&
+          visit.status != VisitStatus.cancelled) {
+        return false;
+      }
+      if (_selectedTag != null && !visit.tags.contains(_selectedTag)) {
+        return false;
+      }
       if (_query.isNotEmpty) {
         final q = _query.toLowerCase();
         return visit.officeName.toLowerCase().contains(q) ||
             visit.city.toLowerCase().contains(q) ||
-            visit.purpose.toLowerCase().contains(q);
+            visit.purpose.toLowerCase().contains(q) ||
+            visit.tags.any((t) => t.toLowerCase().contains(q));
       }
       return true;
     }).toList();
+
+    switch (_sort) {
+      case _VisitSort.newest:
+        result.sort((a, b) => b.visitDate.compareTo(a.visitDate));
+      case _VisitSort.oldest:
+        result.sort((a, b) => a.visitDate.compareTo(b.visitDate));
+      case _VisitSort.highestSpend:
+        result.sort((a, b) => b.totalActualCost.compareTo(a.totalActualCost));
+      case _VisitSort.highestBudget:
+        result.sort((a, b) => b.estimatedBudget.compareTo(a.estimatedBudget));
+    }
+    return result;
   }
 
   Future<void> _openCreateVisit() async {
@@ -96,6 +133,20 @@ class _VisitsScreenState extends State<VisitsScreen> {
                 ),
               ),
               const SizedBox(width: 8),
+              PopupMenuButton<_VisitSort>(
+                tooltip: 'Sort visits',
+                initialValue: _sort,
+                icon: const Icon(Icons.sort),
+                onSelected: (sort) => setState(() => _sort = sort),
+                itemBuilder: (_) => _VisitSort.values
+                    .map(
+                      (sort) => PopupMenuItem(
+                        value: sort,
+                        child: Text(sort.label),
+                      ),
+                    )
+                    .toList(),
+              ),
               IconButton.filledTonal(
                 tooltip: 'Saved Offices',
                 icon: const Icon(Icons.location_city_outlined),
@@ -130,14 +181,53 @@ class _VisitsScreenState extends State<VisitsScreen> {
               ),
               const SizedBox(width: 8),
               FilterChip(
+                label: Text(
+                  'In Progress (${widget.controller.inProgressCount})',
+                ),
+                selected: _filter == _VisitFilter.inProgress,
+                onSelected: (_) =>
+                    setState(() => _filter = _VisitFilter.inProgress),
+              ),
+              const SizedBox(width: 8),
+              FilterChip(
                 label: Text('Completed (${widget.controller.completedCount})'),
                 selected: _filter == _VisitFilter.completed,
                 onSelected: (_) =>
                     setState(() => _filter = _VisitFilter.completed),
               ),
+              if (widget.controller.cancelledCount > 0) ...[
+                const SizedBox(width: 8),
+                FilterChip(
+                  label: Text('Cancelled (${widget.controller.cancelledCount})'),
+                  selected: _filter == _VisitFilter.cancelled,
+                  onSelected: (_) =>
+                      setState(() => _filter = _VisitFilter.cancelled),
+                ),
+              ],
             ],
           ),
         ),
+        if (widget.controller.allTags.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: widget.controller.allTags.map((tag) {
+                final selected = _selectedTag == tag;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text('#$tag'),
+                    selected: selected,
+                    onSelected: (value) =>
+                        setState(() => _selectedTag = value ? tag : null),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
         const SizedBox(height: 8),
         Expanded(
           child: filtered.isEmpty
@@ -270,7 +360,8 @@ class _VisitCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${visit.city} · ${Formatters.compactDate(visit.visitDate)}',
+                          '${visit.city} · ${Formatters.compactDateRange(visit.visitDate, visit.endDate)}'
+                          '${visit.isMultiDay ? ' (${visit.durationDays}d)' : ''}',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
@@ -286,6 +377,8 @@ class _VisitCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: isCompleted
                           ? scheme.primaryContainer
+                          : visit.status == VisitStatus.cancelled
+                          ? scheme.errorContainer
                           : scheme.secondaryContainer,
                       borderRadius: BorderRadius.circular(20),
                     ),
@@ -295,12 +388,41 @@ class _VisitCard extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                         color: isCompleted
                             ? scheme.onPrimaryContainer
+                            : visit.status == VisitStatus.cancelled
+                            ? scheme.onErrorContainer
                             : scheme.onSecondaryContainer,
                       ),
                     ),
                   ),
                 ],
               ),
+              if (visit.tags.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: visit.tags
+                      .map(
+                        (tag) => Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            '#$tag',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ],
               const SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,

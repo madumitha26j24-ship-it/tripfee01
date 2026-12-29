@@ -124,7 +124,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Create Visit'),
       200,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(find.text('Create Visit'));
     await tester.pumpAndSettle();
