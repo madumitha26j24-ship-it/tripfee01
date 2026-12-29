@@ -4,6 +4,7 @@ import '../models/office_visit.dart';
 import '../state/tripfee_controller.dart';
 import 'calculator_screen.dart';
 import 'overview_screen.dart';
+import 'settings_screen.dart';
 import 'visit_form_screen.dart';
 import 'visits_screen.dart';
 
@@ -45,8 +46,6 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return ListenableBuilder(
       listenable: widget.controller,
       builder: (context, _) {
@@ -71,48 +70,7 @@ class _HomeShellState extends State<HomeShell> {
               );
             case 3:
             default:
-              body = Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 32,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          CircleAvatar(
-                            radius: 28,
-                            backgroundColor: theme.colorScheme.primaryContainer,
-                            child: Icon(
-                              Icons.settings_outlined,
-                              size: 28,
-                              color: theme.colorScheme.onPrimaryContainer,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            'Settings',
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Currency, defaults, theme, and export arrive in Phase 4.',
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
+              body = SettingsScreen(controller: widget.controller);
           }
         }
 

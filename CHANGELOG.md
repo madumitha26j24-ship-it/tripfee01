@@ -4,6 +4,29 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [Phase 4] - 2026-12-29
+
+- **Phase**: Phase 4 — Settings, Summary Export & Final Polish
+- **Commit Message**: `feat(phase-4): add settings, report export, clear data, and tests`
+- **Repository**: `https://github.com/madumitha26j24-ship-it/tripfee01.git`
+
+### Summary
+- Built `SettingsScreen` (`lib/screens/settings_screen.dart`) with:
+  - Currency selector (`INR ₹`, `USD $`, `EUR €`, `GBP £`, `JPY ¥`).
+  - Live `System` / `Light` / `Dark` theme mode switcher.
+  - Editable default calculator rates (`ratePerKm` and `dailyMealAllowance`) with validation.
+  - Cost summary report preview dialog and one-tap clipboard copy for expense claims.
+  - Confirmation-guarded Clear All Data reset action.
+  - About Tripfee card (`1.0.0`, offline-first local storage).
+- Wired `SettingsScreen` into `HomeShell`, replacing the final placeholder tab so all four tabs are fully functional.
+- Added Phase 4 widget tests (`test/settings_test.dart`).
+
+### Verification
+- `flutter analyze`: No issues found!
+- `flutter test`: All 10 tests passed.
+
+---
+
 ## [Phase 3] - 2026-12-29
 
 - **Phase**: Phase 3 — Cost Calculator & Dashboard Overview
