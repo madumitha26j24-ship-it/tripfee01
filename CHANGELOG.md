@@ -4,6 +4,21 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [69e7872] - 2026-12-29 14:53:00 IST
+
+- **Prompt**: Phase 3 · Prompt 14/20 — Cost Analytics Screen
+- **Progression**: `821b92e` --> `1d77193` --> `69e7872`
+- **Old Commit Hash**: `821b92e` (changelog commit: `1d77193`)
+- **New Commit Hash**: `69e7872`
+- **Commit Message**: `feat(analytics): add cost analytics screen with monthly, mode, and city stats`
+
+### Progression Summary
+- Created `AnalyticsScreen` (`lib/screens/analytics_screen.dart`) showing average cost per visit, total distance, monthly spend vs budget bars (last 6 active months), transport mode breakdown, and top cities by spend.
+- Added direct link card to `ClaimsScreen` summarizing pending and submitted reimbursements.
+- Added widget test in `test/analytics_screen_test.dart`.
+
+---
+
 ## [821b92e] - 2026-12-29 14:50:00 IST
 
 - **Prompt**: Phase 3 · Prompt 13/20 — Travel Mode Comparison Screen
