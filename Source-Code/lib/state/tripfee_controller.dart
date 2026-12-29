@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/formatters.dart';
+import '../core/report_exporter.dart';
 import '../data/visit_storage.dart';
 import '../models/app_settings.dart';
 import '../models/expense.dart';
@@ -324,13 +325,46 @@ class TripfeeController extends ChangeNotifier {
     await _storage.clearAll();
   }
 
+  String buildCsvReport() => ReportExporter.buildCsv(visits: _visits);
+
+  String buildJsonBackup() => ReportExporter.buildJsonBackup(
+    visits: _visits,
+    offices: _offices,
+    customTemplates: _customTemplates,
+    settings: _settings,
+  );
+
+  Future<int> restoreFromJsonBackup(String rawJson) async {
+    final backup = ReportExporter.parseJsonBackup(rawJson);
+    _visits = _sortVisits(backup.visits);
+    _offices = _sortOffices(backup.offices);
+    _customTemplates = backup.templates;
+    _settings = backup.settings;
+    notifyListeners();
+    await _storage.saveVisits(_visits);
+    await _storage.saveOffices(_offices);
+    await _storage.saveTemplates(_customTemplates);
+    await _storage.saveSettings(_settings);
+    return _visits.length;
+  }
+
   String buildSummaryReport() {
     final currency = _settings.currency;
     final buffer = StringBuffer()
       ..writeln('Tripfee - Office Visit Cost Summary')
-      ..writeln('===================================')
+      ..writeln('===================================');
+    if (_settings.employeeName.isNotEmpty) {
+      buffer.writeln('Employee: ${_settings.employeeName}');
+    }
+    if (_settings.department.isNotEmpty) {
+      buffer.writeln('Department: ${_settings.department}');
+    }
+    buffer
       ..writeln('Total Visits: ${_visits.length}')
-      ..writeln('Planned: $plannedCount | Completed: $completedCount')
+      ..writeln(
+        'Planned: $plannedCount | In Progress: $inProgressCount | '
+        'Completed: $completedCount',
+      )
       ..writeln(
         'Total Budget: ${Formatters.currency(totalEstimatedBudget, currency)}',
       )
@@ -339,6 +373,11 @@ class TripfeeController extends ChangeNotifier {
       )
       ..writeln(
         'Remaining: ${Formatters.currency(totalRemainingBudget, currency)}',
+      )
+      ..writeln(
+        'Claims — Pending: ${Formatters.currency(totalPendingReimbursement, currency)} | '
+        'Submitted: ${Formatters.currency(totalSubmittedReimbursement, currency)} | '
+        'Reimbursed: ${Formatters.currency(totalReimbursed, currency)}',
       );
 
     if (_visits.isEmpty) {
