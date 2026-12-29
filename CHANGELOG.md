@@ -4,6 +4,22 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [c8ab303] - 2026-12-29 14:47:00 IST
+
+- **Prompt**: Phase 3 · Prompt 12/20 — Trip Templates, Tax & Traveler Split in Calculator
+- **Progression**: `c6bf639` --> `bc63a40` --> `c8ab303`
+- **Old Commit Hash**: `c6bf639` (changelog commit: `bc63a40`)
+- **New Commit Hash**: `c8ab303`
+- **Commit Message**: `feat(calculator): add trip templates, tax, and traveler split controls`
+
+### Progression Summary
+- Added horizontal Trip Templates chip bar to `CalculatorScreen` (`lib/screens/calculator_screen.dart`) supporting built-in presets, custom preset saving via `_SaveTemplateDialog`, and deletion of custom presets.
+- Added `Tax / GST (%)` and `Travelers` inputs, live per-person summary text, and conditional tax row in the breakdown card.
+- Pre-populated calculator defaults from `AppSettings.defaultParkingRate`, `defaultTaxRatePercent`, and `autoRoundTrip`.
+- Added widget test in `test/calculator_test.dart`.
+
+---
+
 ## [c6bf639] - 2026-12-29 14:44:00 IST
 
 - **Prompt**: Phase 3 · Prompt 11/20 — Cost Estimator Tax, Traveler Split & Mode Comparison
