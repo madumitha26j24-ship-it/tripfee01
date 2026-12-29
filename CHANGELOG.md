@@ -4,6 +4,22 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [04601f2] - 2026-12-29 14:32:00 IST
+
+- **Prompt**: Phase 2 · Prompt 7/20 — Enhanced Visit Form (Saved Office Picker, Return Date & Tags)
+- **Progression**: `19e85b9` --> `4587677` --> `04601f2`
+- **Old Commit Hash**: `19e85b9` (changelog commit: `4587677`)
+- **New Commit Hash**: `04601f2`
+- **Commit Message**: `feat(visits): add office preset picker, return date, status, and tags to form`
+
+### Progression Summary
+- Added a "Quick-fill from saved office" dropdown in `VisitFormScreen` (`lib/screens/visit_form_screen.dart`) when creating a visit with saved offices available.
+- Added return date picker with clear action and live trip duration indicator for multi-day visits.
+- Replaced binary status toggle with 4-state `ChoiceChip` selector (`Planned`, `In Progress`, `Completed`, `Cancelled`) and added preset visit tag `FilterChip` selectors.
+- Added widget test in `test/visit_form_test.dart`.
+
+---
+
 ## [19e85b9] - 2026-12-29 14:30:00 IST
 
 - **Prompt**: Phase 2 · Prompt 6/20 — Saved Offices Directory Screen & Form
