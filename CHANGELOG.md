@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [Phase 2] - 2026-12-29
+
+- **Phase**: Phase 2 — Office Visit CRUD & Expense Tracking
+- **Commit Message**: `feat(phase-2): add visit CRUD, search/filter, and itemized expense tracking`
+- **Repository**: `https://github.com/madumitha26j24-ship-it/tripfee01.git`
+
+### Summary
+- Added `TripfeeController` (`lib/state/tripfee_controller.dart`) managing visits, expenses, settings, dashboard aggregates, persistence, and summary report generation.
+- Built `VisitsScreen` (`lib/screens/visits_screen.dart`) with search, status filter chips (`All`, `Planned`, `Completed`), budget progress cards, and empty states.
+- Built `VisitFormScreen` (`lib/screens/visit_form_screen.dart`) for creating and editing office visits with validation, date picker, transport mode, and status toggle.
+- Built `VisitDetailScreen` (`lib/screens/visit_detail_screen.dart`) with budget vs actual summary, quick status toggle, edit/delete confirmation dialogs, and an itemized expense modal sheet (add/edit/delete expenses).
+- Updated `HomeShell` and `TripfeeApp` to wire live `TripfeeController` state and `SharedPreferencesVisitStorage`.
+- Added unit and widget tests (`test/controller_test.dart`, updated `test/widget_test.dart`).
+- Updated Git remote `origin` to `https://github.com/madumitha26j24-ship-it/tripfee01.git`.
+
+### Verification
+- `flutter analyze`: No issues found!
+- `flutter test`: All 6 tests passed.
+
+---
+
 ## [Phase 1] - 2026-12-29
 
 - **Phase**: Phase 1 — Project Scaffold, Theme & Core Architecture
