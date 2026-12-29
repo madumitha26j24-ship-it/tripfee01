@@ -4,6 +4,22 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [b479369] - 2026-12-29 14:27:00 IST
+
+- **Prompt**: Phase 1 · Prompt 5/20 — Cost Preset Templates Model & Storage
+- **Progression**: `2f1ab60` --> `a75f09f` --> `b479369`
+- **Old Commit Hash**: `2f1ab60` (changelog commit: `a75f09f`)
+- **New Commit Hash**: `b479369`
+- **Commit Message**: `feat(templates): add trip templates, storage, and monthly aggregates`
+
+### Progression Summary
+- Created `TripTemplate` model (`lib/models/trip_template.dart`) with 4 built-in presets (`Local Day Visit`, `Regional Drive`, `Overnight Audit`, `3-Day Client Onsite`).
+- Extended `VisitStorage` (`SharedPreferencesVisitStorage` and `InMemoryVisitStorage`) to persist and clear custom templates.
+- Added template CRUD, `monthlySpendFor`, `monthlyBudgetFor`, reimbursement totals, and `bulkUpdateReimbursementStatus` to `TripfeeController`.
+- Added unit tests in `test/trip_template_test.dart`.
+
+---
+
 ## [2f1ab60] - 2026-12-29 14:24:00 IST
 
 - **Prompt**: Phase 1 · Prompt 4/20 — Enhanced AppSettings & Formatters
