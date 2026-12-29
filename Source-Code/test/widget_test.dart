@@ -126,6 +126,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('Create Visit'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Create Visit'));
     await tester.pumpAndSettle();
 

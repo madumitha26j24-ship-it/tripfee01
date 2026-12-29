@@ -116,12 +116,26 @@ class VisitDetailScreen extends StatelessWidget {
         final theme = Theme.of(context);
         final scheme = theme.colorScheme;
         final currency = controller.settings.currency;
-        final isCompleted = visit.status == VisitStatus.completed;
+        final unit = controller.settings.distanceUnit;
 
         return Scaffold(
           appBar: AppBar(
             title: Text(visit.officeName),
             actions: [
+              IconButton(
+                tooltip: 'Duplicate visit',
+                icon: const Icon(Icons.content_copy_outlined),
+                onPressed: () async {
+                  final copy = await controller.duplicateVisit(visit.id);
+                  if (copy != null && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Duplicated "${copy.officeName}".'),
+                      ),
+                    );
+                  }
+                },
+              ),
               IconButton(
                 tooltip: 'Edit visit',
                 icon: const Icon(Icons.edit_outlined),
@@ -171,8 +185,9 @@ class VisitDetailScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '${Formatters.compactDate(visit.visitDate)} · ${visit.transportMode.label}'
-                                  '${visit.distanceKm > 0 ? ' · ${Formatters.distance(visit.distanceKm)}' : ''}',
+                                  '${Formatters.compactDateRange(visit.visitDate, visit.endDate)}'
+                                  '${visit.isMultiDay ? ' (${visit.durationDays}d)' : ''} · ${visit.transportMode.label}'
+                                  '${visit.distanceKm > 0 ? ' · ${Formatters.distance(visit.distanceKm, unit)}' : ''}',
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: scheme.onSurfaceVariant,
                                   ),
@@ -180,23 +195,55 @@ class VisitDetailScreen extends StatelessWidget {
                               ],
                             ),
                           ),
-                          ActionChip(
-                            avatar: Icon(
-                              isCompleted
-                                  ? Icons.check_circle
-                                  : Icons.schedule_outlined,
-                              size: 18,
-                              color: isCompleted
-                                  ? scheme.primary
-                                  : scheme.onSurfaceVariant,
+                          PopupMenuButton<VisitStatus>(
+                            tooltip: 'Change status',
+                            initialValue: visit.status,
+                            onSelected: (status) =>
+                                controller.setVisitStatus(visit.id, status),
+                            itemBuilder: (_) => VisitStatus.values
+                                .map(
+                                  (status) => PopupMenuItem(
+                                    value: status,
+                                    child: Row(
+                                      children: [
+                                        Icon(status.icon, size: 18),
+                                        const SizedBox(width: 8),
+                                        Text(status.label),
+                                      ],
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            child: Chip(
+                              avatar: Icon(
+                                visit.status.icon,
+                                size: 18,
+                                color: visit.status == VisitStatus.completed
+                                    ? scheme.primary
+                                    : visit.status == VisitStatus.cancelled
+                                    ? scheme.error
+                                    : scheme.onSurfaceVariant,
+                              ),
+                              label: Text(visit.status.label),
                             ),
-                            label: Text(visit.status.label),
-                            onPressed: () async {
-                              await controller.toggleVisitStatus(visit.id);
-                            },
                           ),
                         ],
                       ),
+                      if (visit.tags.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: visit.tags
+                              .map(
+                                (tag) => Chip(
+                                  label: Text('#$tag'),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                              )
+                              .toList(),
+                        ),
+                      ],
                       if (visit.purpose.isNotEmpty) ...[
                         const SizedBox(height: 10),
                         Text(visit.purpose, style: theme.textTheme.bodyMedium),
@@ -273,13 +320,75 @@ class VisitDetailScreen extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  TextButton.icon(
-                    onPressed: () => _openExpenseSheet(context, visit),
-                    icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Add'),
+                  Row(
+                    children: [
+                      if (visit.reimbursableExpenses.isNotEmpty)
+                        PopupMenuButton<ReimbursementStatus>(
+                          tooltip: 'Bulk update claims',
+                          icon: const Icon(Icons.done_all_outlined, size: 20),
+                          onSelected: (status) async {
+                            await controller.bulkUpdateReimbursementStatus(
+                              visit.id,
+                              status,
+                            );
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Marked reimbursable items as ${status.label}.',
+                                  ),
+                                ),
+                              );
+                            }
+                          },
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(
+                              value: ReimbursementStatus.pending,
+                              child: Text('Mark all Pending'),
+                            ),
+                            PopupMenuItem(
+                              value: ReimbursementStatus.submitted,
+                              child: Text('Mark all Submitted'),
+                            ),
+                            PopupMenuItem(
+                              value: ReimbursementStatus.reimbursed,
+                              child: Text('Mark all Reimbursed'),
+                            ),
+                          ],
+                        ),
+                      TextButton.icon(
+                        onPressed: () => _openExpenseSheet(context, visit),
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Add'),
+                      ),
+                    ],
                   ),
                 ],
               ),
+              if (visit.expenses.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    _MiniBadge(
+                      label:
+                          'Pending: ${Formatters.currency(visit.pendingReimbursementTotal, currency)}',
+                      color: scheme.surfaceContainerHighest,
+                    ),
+                    _MiniBadge(
+                      label:
+                          'Submitted: ${Formatters.currency(visit.submittedReimbursementTotal, currency)}',
+                      color: scheme.secondaryContainer,
+                    ),
+                    _MiniBadge(
+                      label:
+                          'Reimbursed: ${Formatters.currency(visit.reimbursedTotal, currency)}',
+                      color: scheme.primaryContainer,
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 8),
               if (visit.expenses.isEmpty)
                 Card(
@@ -330,11 +439,44 @@ class VisitDetailScreen extends StatelessWidget {
                           expense.title,
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
-                        subtitle: Text(
-                          '${expense.category.label} · ${Formatters.compactDate(expense.date)}'
-                          '${expense.note.isNotEmpty ? '\n${expense.note}' : ''}',
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${expense.category.label} · ${Formatters.compactDate(expense.date)}'
+                              ' · ${expense.paidBy}'
+                              '${expense.receiptRef.isNotEmpty ? ' · Ref: ${expense.receiptRef}' : ''}',
+                            ),
+                            if (expense.note.isNotEmpty)
+                              Text(expense.note),
+                            const SizedBox(height: 6),
+                            ActionChip(
+                              avatar: Icon(
+                                expense.reimbursementStatus.icon,
+                                size: 14,
+                              ),
+                              label: Text(
+                                expense.reimbursementStatus.label,
+                                style: theme.textTheme.labelSmall,
+                              ),
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              onPressed: () {
+                                if (expense.reimbursementStatus ==
+                                    ReimbursementStatus.nonReimbursable) {
+                                  return;
+                                }
+                                controller.updateExpense(
+                                  visit.id,
+                                  expense.copyWith(
+                                    reimbursementStatus:
+                                        expense.reimbursementStatus.next,
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
                         ),
-                        isThreeLine: expense.note.isNotEmpty,
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -381,6 +523,30 @@ class VisitDetailScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _MiniBadge extends StatelessWidget {
+  const _MiniBadge({required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 }
@@ -445,7 +611,10 @@ class _ExpenseFormSheetState extends State<_ExpenseFormSheet> {
   late final TextEditingController _titleController;
   late final TextEditingController _amountController;
   late final TextEditingController _noteController;
+  late final TextEditingController _receiptController;
+  late final TextEditingController _paidByController;
   late ExpenseCategory _category;
+  late ReimbursementStatus _reimbursementStatus;
   late DateTime _date;
   bool _saving = false;
 
@@ -458,7 +627,13 @@ class _ExpenseFormSheetState extends State<_ExpenseFormSheet> {
       text: existing != null ? existing.amount.toStringAsFixed(2) : '',
     );
     _noteController = TextEditingController(text: existing?.note ?? '');
+    _receiptController = TextEditingController(
+      text: existing?.receiptRef ?? '',
+    );
+    _paidByController = TextEditingController(text: existing?.paidBy ?? 'Self');
     _category = existing?.category ?? ExpenseCategory.transport;
+    _reimbursementStatus =
+        existing?.reimbursementStatus ?? ReimbursementStatus.pending;
     _date = existing?.date ?? widget.defaultDate;
   }
 
@@ -467,6 +642,8 @@ class _ExpenseFormSheetState extends State<_ExpenseFormSheet> {
     _titleController.dispose();
     _amountController.dispose();
     _noteController.dispose();
+    _receiptController.dispose();
+    _paidByController.dispose();
     super.dispose();
   }
 
@@ -487,6 +664,9 @@ class _ExpenseFormSheetState extends State<_ExpenseFormSheet> {
     setState(() => _saving = true);
 
     final amount = double.parse(_amountController.text.trim());
+    final paidBy = _paidByController.text.trim().isEmpty
+        ? 'Self'
+        : _paidByController.text.trim();
     if (widget.existing != null) {
       await widget.controller.updateExpense(
         widget.visitId,
@@ -496,6 +676,9 @@ class _ExpenseFormSheetState extends State<_ExpenseFormSheet> {
           amount: amount,
           date: _date,
           note: _noteController.text.trim(),
+          reimbursementStatus: _reimbursementStatus,
+          receiptRef: _receiptController.text.trim(),
+          paidBy: paidBy,
         ),
       );
     } else {
@@ -508,6 +691,9 @@ class _ExpenseFormSheetState extends State<_ExpenseFormSheet> {
           amount: amount,
           date: _date,
           note: _noteController.text.trim(),
+          reimbursementStatus: _reimbursementStatus,
+          receiptRef: _receiptController.text.trim(),
+          paidBy: paidBy,
         ),
       );
     }
@@ -599,6 +785,48 @@ class _ExpenseFormSheetState extends State<_ExpenseFormSheet> {
                     prefixIcon: Icon(Icons.calendar_today_outlined),
                   ),
                   child: Text(Formatters.compactDate(_date)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: DropdownButtonFormField<ReimbursementStatus>(
+                      initialValue: _reimbursementStatus,
+                      decoration: const InputDecoration(labelText: 'Claim Status'),
+                      items: ReimbursementStatus.values
+                          .map(
+                            (status) => DropdownMenuItem(
+                              value: status,
+                              child: Text(status.label),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _reimbursementStatus = value);
+                        }
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _paidByController,
+                      decoration: const InputDecoration(
+                        labelText: 'Paid By',
+                        hintText: 'Self / Corp Card',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _receiptController,
+                decoration: const InputDecoration(
+                  labelText: 'Receipt Ref (optional)',
+                  hintText: 'e.g. INV-2026-014',
                 ),
               ),
               const SizedBox(height: 12),
