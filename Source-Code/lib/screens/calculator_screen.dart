@@ -5,6 +5,7 @@ import '../core/formatters.dart';
 import '../models/office_visit.dart';
 import '../models/trip_template.dart';
 import '../state/tripfee_controller.dart';
+import 'mode_comparison_screen.dart';
 
 class CalculatorScreen extends StatefulWidget {
   const CalculatorScreen({
@@ -173,6 +174,44 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     });
   }
 
+  Future<void> _openModeComparison(TripCostEstimate currentEstimate) async {
+    final options = CostEstimator.compareModes(
+      oneWayDistanceKm: _parseDouble(_distanceController),
+      isRoundTrip: _isRoundTrip,
+      baseRatePerKm: _parseDouble(_rateController),
+      days: _parseInt(_daysController, fallback: 1),
+      dailyMealAllowance: _parseDouble(_mealController),
+      nights: _parseInt(_nightsController),
+      hotelRatePerNight: _parseDouble(_hotelController),
+      parkingAndTolls: _parseDouble(_parkingController),
+      miscBuffer: _parseDouble(_miscController),
+      taxRatePercent: _parseDouble(_taxController),
+      travelers: _parseInt(_travelersController, fallback: 1),
+    );
+    final selected = await Navigator.of(context).push<TransportMode>(
+      MaterialPageRoute<TransportMode>(
+        builder: (_) => ModeComparisonScreen(
+          options: options,
+          currency: widget.controller.settings.currency,
+          distanceKm: currentEstimate.effectiveDistanceKm,
+          distanceUnit: widget.controller.settings.distanceUnit,
+        ),
+      ),
+    );
+    if (selected != null && mounted) {
+      final multiplier =
+          CostEstimator.defaultModeRateMultipliers[selected] ?? 1.0;
+      final base = widget.controller.settings.ratePerKm;
+      setState(() {
+        _selectedMode = selected;
+        _rateController.text = (base * multiplier).toStringAsFixed(1);
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Applied ${selected.label} estimate rate.')),
+      );
+    }
+  }
+
   Future<void> _saveAsVisit(TripCostEstimate estimate) async {
     final result = await showDialog<_SaveVisitResult>(
       context: context,
@@ -247,13 +286,22 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                FilledButton.icon(
-                  onPressed: () => _saveAsVisit(estimate),
-                  icon: const Icon(Icons.bookmark_add_outlined),
-                  label: const Text('Save as Office Visit'),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(44),
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () => _saveAsVisit(estimate),
+                        icon: const Icon(Icons.bookmark_add_outlined),
+                        label: const Text('Save as Office Visit'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    OutlinedButton.icon(
+                      onPressed: () => _openModeComparison(estimate),
+                      icon: const Icon(Icons.compare_arrows_outlined),
+                      label: const Text('Compare'),
+                    ),
+                  ],
                 ),
               ],
             ),
