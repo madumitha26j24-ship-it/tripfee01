@@ -4,6 +4,21 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [fe6b0cb] - 2026-12-29 15:02:00 IST
+
+- **Prompt**: Phase 4 · Prompt 17/20 — Enhanced Settings Screen (Units, Profile & Backup)
+- **Progression**: `b2a7f0f` --> `f54f7c0` --> `fe6b0cb`
+- **Old Commit Hash**: `b2a7f0f` (changelog commit: `f54f7c0`)
+- **New Commit Hash**: `fe6b0cb`
+- **Commit Message**: `feat(settings): add unit/profile preferences and CSV/JSON backup controls`
+
+### Progression Summary
+- Added Distance Unit (`km`/`mi`) segmented toggle and "Default to Round Trip" switch in `SettingsScreen` (`lib/screens/settings_screen.dart`).
+- Added default parking rate, tax/GST %, monthly budget limit, employee name, and department fields.
+- Added "Copy CSV Export", "Copy JSON Backup", and "Restore from JSON Backup" dialog (`_RestoreBackupDialog`).
+
+---
+
 ## [b2a7f0f] - 2026-12-29 14:59:00 IST
 
 - **Prompt**: Phase 4 · Prompt 16/20 — CSV Export & JSON Backup/Restore Engine
