@@ -1,15 +1,14 @@
-# apk/
+# APK & Release Artifacts
 
-Release APKs are copied here after a build. Generated artifacts — do not edit by hand.
+Generated release builds for **Tripfee – Office Visit Cost Planner**.
 
 ```powershell
-cd ..\Source-Code
+cd Source-Code
 flutter build apk --release
-Copy-Item ..\Source-Code\build\app\outputs\flutter-apk\app-release.apk .\<app_name>-1.0.0.apk
 ```
 
-Install on a connected phone with `adb install -r <file>.apk`, or with
-`flutter install` from `Source-Code/`.
+Expected output path:
+`Source-Code/build/app/outputs/flutter-apk/app-release.apk`
 
-Release builds currently use the Flutter debug signing config. Configure a production
-keystore before publishing to a store.
+Copied release artifact:
+- `apk/tripfee-1.1.0.apk` (generated from version `1.1.0+2`; keep large `.apk` binaries untracked unless explicitly requested)

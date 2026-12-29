@@ -560,7 +560,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             title: const Text('Tripfee – Office Visit Cost Planner'),
             subtitle: const Text(
-              'Version 1.0.0 · Offline-first local storage',
+              'Version 1.1.0 · Offline-first local storage',
             ),
           ),
         ),
