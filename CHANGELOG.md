@@ -4,6 +4,21 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [821b92e] - 2026-12-29 14:50:00 IST
+
+- **Prompt**: Phase 3 · Prompt 13/20 — Travel Mode Comparison Screen
+- **Progression**: `c8ab303` --> `bdcffce` --> `821b92e`
+- **Old Commit Hash**: `c8ab303` (changelog commit: `bdcffce`)
+- **New Commit Hash**: `821b92e`
+- **Commit Message**: `feat(calculator): add travel mode comparison screen and apply action`
+
+### Progression Summary
+- Created `ModeComparisonScreen` (`lib/screens/mode_comparison_screen.dart`) showing side-by-side Bus, Train, Car, Cab, and Flight trip cost estimates with proportional bars, cheapest badge, and cost delta.
+- Added a "Compare" button on `CalculatorScreen` to launch the comparison screen and apply the chosen travel mode rate back to the calculator.
+- Added widget test in `test/mode_comparison_test.dart`.
+
+---
+
 ## [c8ab303] - 2026-12-29 14:47:00 IST
 
 - **Prompt**: Phase 3 · Prompt 12/20 — Trip Templates, Tax & Traveler Split in Calculator
