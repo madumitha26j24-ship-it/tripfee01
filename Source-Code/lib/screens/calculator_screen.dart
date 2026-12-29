@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/cost_estimator.dart';
 import '../core/formatters.dart';
 import '../models/office_visit.dart';
+import '../models/trip_template.dart';
 import '../state/tripfee_controller.dart';
 
 class CalculatorScreen extends StatefulWidget {
@@ -28,7 +29,10 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   late final TextEditingController _hotelController;
   late final TextEditingController _parkingController;
   late final TextEditingController _miscController;
+  late final TextEditingController _taxController;
+  late final TextEditingController _travelersController;
   bool _isRoundTrip = true;
+  TransportMode _selectedMode = TransportMode.car;
 
   @override
   void initState() {
@@ -44,8 +48,15 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     );
     _nightsController = TextEditingController(text: '0');
     _hotelController = TextEditingController(text: '0');
-    _parkingController = TextEditingController(text: '0');
+    _parkingController = TextEditingController(
+      text: settings.defaultParkingRate.toStringAsFixed(0),
+    );
     _miscController = TextEditingController(text: '0');
+    _taxController = TextEditingController(
+      text: settings.defaultTaxRatePercent.toStringAsFixed(0),
+    );
+    _travelersController = TextEditingController(text: '1');
+    _isRoundTrip = settings.autoRoundTrip;
   }
 
   @override
@@ -58,6 +69,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     _hotelController.dispose();
     _parkingController.dispose();
     _miscController.dispose();
+    _taxController.dispose();
+    _travelersController.dispose();
     super.dispose();
   }
 
@@ -78,7 +91,54 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       hotelRatePerNight: _parseDouble(_hotelController),
       parkingAndTolls: _parseDouble(_parkingController),
       miscBuffer: _parseDouble(_miscController),
+      taxRatePercent: _parseDouble(_taxController),
+      travelers: _parseInt(_travelersController, fallback: 1),
     );
+  }
+
+  void _applyTemplate(TripTemplate template) {
+    setState(() {
+      _distanceController.text = template.oneWayDistanceKm.toStringAsFixed(0);
+      _isRoundTrip = template.isRoundTrip;
+      _daysController.text = '${template.days}';
+      _nightsController.text = '${template.nights}';
+      _hotelController.text = template.hotelRatePerNight.toStringAsFixed(0);
+      _parkingController.text = template.parkingAndTolls.toStringAsFixed(0);
+      _miscController.text = template.miscBuffer.toStringAsFixed(0);
+      _selectedMode = template.transportMode;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Applied template "${template.name}".')),
+    );
+  }
+
+  Future<void> _saveAsTemplate() async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => const _SaveTemplateDialog(),
+    );
+
+    if (name != null && mounted) {
+      await widget.controller.addTemplate(
+        TripTemplate(
+          id: '',
+          name: name,
+          oneWayDistanceKm: _parseDouble(_distanceController),
+          isRoundTrip: _isRoundTrip,
+          days: _parseInt(_daysController, fallback: 1),
+          nights: _parseInt(_nightsController),
+          hotelRatePerNight: _parseDouble(_hotelController),
+          parkingAndTolls: _parseDouble(_parkingController),
+          miscBuffer: _parseDouble(_miscController),
+          transportMode: _selectedMode,
+        ),
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Saved template "$name".')),
+        );
+      }
+    }
   }
 
   void _applyDefaults() {
@@ -86,6 +146,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     setState(() {
       _rateController.text = settings.ratePerKm.toStringAsFixed(0);
       _mealController.text = settings.dailyMealAllowance.toStringAsFixed(0);
+      _parkingController.text = settings.defaultParkingRate.toStringAsFixed(0);
+      _taxController.text = settings.defaultTaxRatePercent.toStringAsFixed(0);
+      _isRoundTrip = settings.autoRoundTrip;
     });
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Loaded default rates from Settings.')),
@@ -103,7 +166,10 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       _hotelController.text = '0';
       _parkingController.text = '0';
       _miscController.text = '0';
+      _taxController.text = '0';
+      _travelersController.text = '1';
       _isRoundTrip = true;
+      _selectedMode = TransportMode.car;
     });
   }
 
@@ -124,7 +190,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           purpose: result.purpose,
           estimatedBudget: estimate.totalEstimatedCost,
           distanceKm: estimate.effectiveDistanceKm,
-          transportMode: TransportMode.car,
+          transportMode: _selectedMode,
           status: VisitStatus.planned,
           notes: estimate.toNotesSummary(symbol),
         ),
@@ -174,7 +240,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                 const SizedBox(height: 6),
                 Text(
                   '${Formatters.distance(estimate.effectiveDistanceKm)} total · '
-                  '${Formatters.currency(estimate.costPerDay, currency)} / day',
+                  '${Formatters.currency(estimate.costPerDay, currency)} / day'
+                  '${estimate.travelers > 1 ? ' · ${Formatters.currency(estimate.costPerTraveler, currency)} / person' : ''}',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onPrimaryContainer.withValues(alpha: 0.85),
                   ),
@@ -192,7 +259,42 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Trip Templates',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            TextButton.icon(
+              onPressed: _saveAsTemplate,
+              icon: const Icon(Icons.bookmark_add_outlined, size: 16),
+              label: const Text('Save Preset'),
+            ),
+          ],
+        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: widget.controller.templates.map((template) {
+              return Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: InputChip(
+                  avatar: Icon(template.transportMode.icon, size: 16),
+                  label: Text(template.name),
+                  onPressed: () => _applyTemplate(template),
+                  onDeleted: template.isBuiltIn
+                      ? null
+                      : () => widget.controller.deleteTemplate(template.id),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(height: 14),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -304,6 +406,25 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                     ),
                   ],
                 ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _numberField(
+                        controller: _taxController,
+                        label: 'Tax / GST (%)',
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _numberField(
+                        controller: _travelersController,
+                        label: 'Travelers',
+                        decimal: false,
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -348,6 +469,13 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                   label: 'Miscellaneous',
                   value: Formatters.currency(estimate.miscBuffer, currency),
                 ),
+                if (estimate.taxAmount > 0)
+                  _BreakdownRow(
+                    icon: Icons.percent_outlined,
+                    label:
+                        'Tax / GST (${estimate.taxRatePercent.toStringAsFixed(1)}%)',
+                    value: Formatters.currency(estimate.taxAmount, currency),
+                  ),
                 const Divider(height: 20),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -416,6 +544,54 @@ class _BreakdownRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SaveTemplateDialog extends StatefulWidget {
+  const _SaveTemplateDialog();
+
+  @override
+  State<_SaveTemplateDialog> createState() => _SaveTemplateDialogState();
+}
+
+class _SaveTemplateDialogState extends State<_SaveTemplateDialog> {
+  final _nameController = TextEditingController();
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Save Trip Template'),
+      content: TextField(
+        controller: _nameController,
+        autofocus: true,
+        textCapitalization: TextCapitalization.words,
+        decoration: const InputDecoration(
+          labelText: 'Template Name',
+          hintText: 'e.g. Monthly Audit Trip',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final trimmed = _nameController.text.trim();
+            if (trimmed.isNotEmpty) {
+              Navigator.of(context).pop(trimmed);
+            }
+          },
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }

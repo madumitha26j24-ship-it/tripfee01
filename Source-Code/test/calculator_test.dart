@@ -146,4 +146,33 @@ void main() {
     expect(controller.visits.first.estimatedBudget, 3480);
     expect(find.text('Coimbatore Branch'), findsOneWidget);
   });
+
+  testWidgets('Calculator applies a built-in trip template and saves custom preset', (
+    tester,
+  ) async {
+    final controller = TripfeeController(storage: InMemoryVisitStorage());
+    await tester.pumpWidget(TripfeeApp(controller: controller));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Calculator'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Local Day Visit'));
+    await tester.pumpAndSettle();
+
+    // Local Day Visit: 25km round-trip (50) * 12 = 600 + 600 meals + 150 parking + 100 misc = 1450.
+    expect(find.text('₹1,450.00'), findsWidgets);
+
+    await tester.tap(find.text('Save Preset'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Template Name'),
+      'City Drop-in',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(controller.customTemplates.length, 1);
+    expect(controller.customTemplates.first.name, 'City Drop-in');
+  });
 }
