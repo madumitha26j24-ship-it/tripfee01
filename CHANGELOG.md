@@ -4,6 +4,21 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [f3df91d] - 2026-12-29 14:56:00 IST
+
+- **Prompt**: Phase 3 · Prompt 15/20 — Enhanced Overview Dashboard
+- **Progression**: `69e7872` --> `6e33e3e` --> `f3df91d`
+- **Old Commit Hash**: `69e7872` (changelog commit: `6e33e3e`)
+- **New Commit Hash**: `f3df91d`
+- **Commit Message**: `feat(overview): add quick links, monthly budget cap, and upcoming visits`
+
+### Progression Summary
+- Added quick-navigation chips (`Analytics`, `Claims`, `Offices`) to `OverviewScreen` (`lib/screens/overview_screen.dart`).
+- Added a Monthly Budget Cap card showing current month spend against `AppSettings.monthlyBudgetLimit` via `BudgetProgressBar`.
+- Added an Upcoming Visits section linking directly to `VisitDetailScreen`.
+
+---
+
 ## [69e7872] - 2026-12-29 14:53:00 IST
 
 - **Prompt**: Phase 3 · Prompt 14/20 — Cost Analytics Screen
