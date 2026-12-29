@@ -88,6 +88,25 @@ class OfficeVisit {
     return map;
   }
 
+  List<VisitExpense> get reimbursableExpenses =>
+      expenses.where((e) => e.reimbursementStatus.isReimbursable).toList();
+
+  double _totalForStatus(ReimbursementStatus status) => expenses
+      .where((e) => e.reimbursementStatus == status)
+      .fold<double>(0.0, (sum, e) => sum + e.amount);
+
+  double get pendingReimbursementTotal =>
+      _totalForStatus(ReimbursementStatus.pending);
+
+  double get submittedReimbursementTotal =>
+      _totalForStatus(ReimbursementStatus.submitted);
+
+  double get reimbursedTotal =>
+      _totalForStatus(ReimbursementStatus.reimbursed);
+
+  double get nonReimbursableTotal =>
+      _totalForStatus(ReimbursementStatus.nonReimbursable);
+
   OfficeVisit copyWith({
     String? id,
     String? officeName,
