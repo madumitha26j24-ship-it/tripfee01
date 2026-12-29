@@ -4,6 +4,22 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [c6bf639] - 2026-12-29 14:44:00 IST
+
+- **Prompt**: Phase 3 · Prompt 11/20 — Cost Estimator Tax, Traveler Split & Mode Comparison
+- **Progression**: `814f893` --> `ccfffb6` --> `c6bf639`
+- **Old Commit Hash**: `814f893` (changelog commit: `ccfffb6`)
+- **New Commit Hash**: `c6bf639`
+- **Commit Message**: `feat(calculator): add tax, traveler split, and mode comparison logic`
+
+### Progression Summary
+- Extended `TripCostEstimate` and `CostEstimator` (`lib/core/cost_estimator.dart`) with `taxRatePercent`, `taxAmount`, `subtotal`, `travelers`, and `costPerTraveler`.
+- Added `ModeComparisonOption` and `CostEstimator.compareModes()` returning sorted Bus/Train/Car/Cab/Flight estimates with cheapest-option detection.
+- Updated `toNotesSummary` to include tax and per-traveler breakdowns when applicable.
+- Added unit tests in `test/calculator_test.dart`.
+
+---
+
 ## [814f893] - 2026-12-29 14:41:00 IST
 
 - **Prompt**: Phase 2 · Prompt 10/20 — Reimbursement Claims Tracker & Shared UI Widgets
