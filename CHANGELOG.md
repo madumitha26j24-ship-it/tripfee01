@@ -4,6 +4,22 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [47093fe] - 2026-12-29 14:18:00 IST
+
+- **Prompt**: Phase 1 · Prompt 2/20 — Visit Trip Duration, Status Lifecycle & Return Date
+- **Progression**: `d2eeb77` --> `c93deec` --> `47093fe`
+- **Old Commit Hash**: `d2eeb77` (changelog commit: `c93deec`)
+- **New Commit Hash**: `47093fe`
+- **Commit Message**: `feat(models): add multi-day dates, tags, and visit status lifecycle`
+
+### Progression Summary
+- Extended `VisitStatus` with `inProgress` and `cancelled`, icons, and `isActive` helper in `lib/models/office_visit.dart`.
+- Added optional `endDate`, `tags`, `effectiveEndDate`, `durationDays`, `isMultiDay`, `isUpcoming`, `costPerDay`, and `clearEndDate` support with backward-compatible JSON serialization.
+- Added `inProgressCount`, `cancelledCount`, `upcomingVisits`, `allTags`, `setVisitStatus`, and `duplicateVisit` to `TripfeeController`.
+- Added unit tests in `test/visit_lifecycle_test.dart`.
+
+---
+
 ## [d2eeb77] - 2026-12-29 14:15:00 IST
 
 - **Prompt**: Phase 1 · Prompt 1/20 — Reimbursement Status & Metadata on Expenses
